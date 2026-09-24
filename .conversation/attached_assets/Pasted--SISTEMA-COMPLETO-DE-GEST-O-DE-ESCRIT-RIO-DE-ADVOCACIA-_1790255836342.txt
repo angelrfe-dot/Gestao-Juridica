@@ -1,0 +1,1742 @@
+# SISTEMA COMPLETO DE GESTÃO DE ESCRITÓRIO DE ADVOCACIA
+
+## 1. OBJETIVO DO PROJETO
+
+Desenvolva um sistema web completo, moderno, responsivo e profissional para **gestão de escritório de advocacia**, utilizando obrigatoriamente:
+
+* PHP 8+
+* MySQL/MariaDB
+* Bootstrap 5
+* HTML5
+* CSS3
+* JavaScript
+* jQuery
+* AJAX
+* Font Awesome
+* PDO para conexão com banco de dados
+
+O sistema deverá funcionar perfeitamente em desktop, tablet e celular.
+
+O projeto deve possuir código organizado, seguro, modular e preparado para produção.
+
+Não criar apenas uma demonstração visual. Desenvolver um sistema funcional, com banco de dados, CRUDs completos, autenticação, permissões, dashboards, relatórios, documentos, processos, agenda e financeiro.
+
+---
+
+# 2. ARQUITETURA DO SISTEMA
+
+Utilizar uma arquitetura organizada, preferencialmente baseada em MVC ou uma estrutura equivalente bem separada.
+
+Estrutura sugerida:
+
+```text
+/
+├── app/
+│   ├── controllers/
+│   ├── models/
+│   ├── views/
+│   ├── services/
+│   ├── helpers/
+│   └── middleware/
+│
+├── config/
+│   ├── database.php
+│   ├── app.php
+│   └── permissions.php
+│
+├── public/
+│   ├── index.php
+│   ├── assets/
+│   │   ├── css/
+│   │   ├── js/
+│   │   ├── img/
+│   │   └── vendor/
+│
+├── storage/
+│   ├── documents/
+│   ├── uploads/
+│   ├── logs/
+│   └── backups/
+│
+├── database/
+│   ├── schema.sql
+│   └── seed.sql
+│
+├── routes/
+│   └── web.php
+│
+├── .env.example
+├── .htaccess
+├── composer.json
+└── README.md
+```
+
+Caso seja necessário simplificar a estrutura para facilitar a execução no Replit, mantenha a separação lógica entre:
+
+* Configuração
+* Banco de dados
+* Controllers
+* Models
+* Views
+* Assets
+* Uploads
+* Relatórios
+
+---
+
+# 3. AUTENTICAÇÃO
+
+Criar sistema completo de autenticação.
+
+Funcionalidades:
+
+* Login
+* Logout
+* Recuperação de senha
+* Alteração de senha
+* Controle de sessão
+* Bloqueio após tentativas excessivas de login
+* Controle de acesso por usuário
+* Controle de acesso por perfil
+* Sessão segura
+* CSRF Token
+* Senhas utilizando password_hash()
+* Verificação utilizando password_verify()
+* Registro de último acesso
+* Registro de IP
+* Ativação/inativação de usuários
+
+Perfis padrão:
+
+### Administrador
+
+Acesso total ao sistema.
+
+### Advogado
+
+Acesso aos clientes, processos, documentos, agenda, tarefas, prazos e financeiro conforme permissões.
+
+### Secretária
+
+Acesso a clientes, agenda, documentos, tarefas e rotinas administrativas.
+
+### Financeiro
+
+Acesso ao módulo financeiro e relatórios financeiros.
+
+### Usuário personalizado
+
+O administrador poderá criar novos perfis e definir permissões.
+
+---
+
+# 4. DASHBOARD
+
+Criar um dashboard moderno e profissional.
+
+Exibir:
+
+* Total de clientes
+* Clientes ativos
+* Total de processos
+* Processos ativos
+* Processos arquivados
+* Processos por área jurídica
+* Processos por status
+* Prazos próximos
+* Prazos vencidos
+* Audiências próximas
+* Compromissos do dia
+* Tarefas pendentes
+* Documentos recentes
+* Contas a receber
+* Contas vencidas
+* Contas pagas
+* Faturamento do mês
+* Despesas do mês
+* Saldo do mês
+
+Criar gráficos utilizando Chart.js:
+
+* Processos por área
+* Processos por status
+* Faturamento mensal
+* Receitas x despesas
+* Clientes cadastrados por mês
+* Prazos por período
+
+O dashboard deve possuir filtros por:
+
+* Hoje
+* Semana
+* Mês
+* Ano
+* Período personalizado
+
+---
+
+# 5. CADASTRO DE CLIENTES
+
+Criar módulo completo de clientes.
+
+Campos:
+
+* ID
+* Tipo: Pessoa Física / Pessoa Jurídica
+* Nome/Razão Social
+* CPF/CNPJ
+* RG
+* Data de nascimento
+* Estado civil
+* Profissão
+* E-mail
+* Telefone
+* Celular
+* WhatsApp
+* CEP
+* Endereço
+* Número
+* Complemento
+* Bairro
+* Cidade
+* Estado
+* Observações
+* Status
+* Data de cadastro
+
+Para pessoa jurídica:
+
+* Razão social
+* Nome fantasia
+* CNPJ
+* Inscrição estadual
+* Responsável
+* Cargo do responsável
+
+Funcionalidades:
+
+* Cadastrar
+* Editar
+* Visualizar
+* Excluir
+* Pesquisar
+* Filtrar
+* Exportar
+* Histórico do cliente
+
+Na página do cliente mostrar:
+
+* Dados cadastrais
+* Processos
+* Contratos
+* Documentos
+* Financeiro
+* Compromissos
+* Tarefas
+* Comunicações
+* Histórico de alterações
+
+Criar botão para iniciar rapidamente:
+
+* Novo processo
+* Novo documento
+* Novo contrato
+* Novo lançamento financeiro
+* Novo compromisso
+
+---
+
+# 6. MÓDULO DE PROCESSOS JUDICIAIS
+
+Criar módulo completo para gerenciamento de processos.
+
+Campos:
+
+* Número do processo
+* Cliente
+* Advogado responsável
+* Área jurídica
+* Tribunal
+* Vara
+* Comarca
+* Foro
+* Instância
+* Tipo de processo
+* Classe processual
+* Assunto
+* Polo ativo
+* Polo passivo
+* Parte contrária
+* Advogado da parte contrária
+* Data de distribuição
+* Valor da causa
+* Status
+* Prioridade
+* Segredo de justiça
+* Justiça gratuita
+* Observações
+
+Status:
+
+* Pré-cadastro
+* Em análise
+* Ativo
+* Suspenso
+* Aguardando decisão
+* Sentença
+* Recurso
+* Acordo
+* Arquivado
+* Encerrado
+
+Criar página detalhada do processo com abas:
+
+### Resumo
+
+Informações gerais.
+
+### Partes
+
+Partes envolvidas.
+
+### Andamentos
+
+Histórico dos andamentos.
+
+### Prazos
+
+Prazos relacionados ao processo.
+
+### Audiências
+
+Audiências relacionadas.
+
+### Documentos
+
+Documentos do processo.
+
+### Tarefas
+
+Tarefas relacionadas.
+
+### Financeiro
+
+Honorários e lançamentos.
+
+### Observações
+
+Anotações internas.
+
+### Histórico
+
+Log de alterações.
+
+---
+
+# 7. ANDAMENTOS PROCESSUAIS
+
+Permitir cadastrar:
+
+* Data
+* Hora
+* Tipo de andamento
+* Descrição
+* Responsável
+* Documento relacionado
+* Observação
+
+Criar timeline visual dos andamentos.
+
+Permitir anexar documentos a cada andamento.
+
+---
+
+# 8. PRAZOS PROCESSUAIS
+
+Criar módulo específico de prazos.
+
+Campos:
+
+* Processo
+* Cliente
+* Descrição
+* Data de início
+* Data final
+* Quantidade de dias
+* Tipo de prazo
+* Responsável
+* Prioridade
+* Status
+
+Status:
+
+* Pendente
+* Em andamento
+* Concluído
+* Vencido
+* Cancelado
+
+Criar alertas para:
+
+* Prazo vencido
+* Prazo vence hoje
+* Prazo vence amanhã
+* Prazo vence em 3 dias
+* Prazo vence em 7 dias
+
+Criar dashboard de prazos.
+
+Utilizar cores visuais para indicar prioridade e vencimento.
+
+---
+
+# 9. AUDIÊNCIAS
+
+Criar módulo de audiências.
+
+Campos:
+
+* Processo
+* Cliente
+* Tipo de audiência
+* Data
+* Hora
+* Local
+* Vara
+* Comarca
+* Link da audiência online
+* Advogado responsável
+* Observações
+* Status
+
+Tipos:
+
+* Conciliação
+* Instrução
+* Julgamento
+* Custódia
+* Mediação
+* Virtual
+* Outros
+
+Criar calendário de audiências.
+
+---
+
+# 10. AGENDA
+
+Criar agenda completa.
+
+Tipos de eventos:
+
+* Reunião
+* Audiência
+* Prazo
+* Consulta
+* Retorno
+* Compromisso
+* Tarefa
+* Evento interno
+
+Funcionalidades:
+
+* Visualização mensal
+* Semanal
+* Diária
+* Criar evento
+* Editar evento
+* Excluir evento
+* Associar cliente
+* Associar processo
+* Associar usuário
+* Definir lembrete
+
+Utilizar calendário visual com JavaScript.
+
+---
+
+# 11. TAREFAS
+
+Criar módulo de tarefas.
+
+Campos:
+
+* Título
+* Descrição
+* Responsável
+* Cliente
+* Processo
+* Prioridade
+* Data de início
+* Prazo
+* Status
+* Percentual de conclusão
+
+Status:
+
+* A fazer
+* Em andamento
+* Aguardando
+* Concluída
+* Cancelada
+
+Criar visualização estilo Kanban.
+
+Colunas:
+
+* A fazer
+* Em andamento
+* Aguardando
+* Concluída
+
+Permitir arrastar tarefas entre colunas.
+
+---
+
+# 12. DOCUMENTOS
+
+Criar sistema completo de documentos.
+
+Permitir:
+
+* Upload
+* Download
+* Visualização
+* Exclusão
+* Versionamento
+* Classificação
+* Pesquisa
+
+Categorias:
+
+* Procuração
+* Contrato
+* Petição
+* Contestação
+* Recurso
+* Sentença
+* Decisão
+* Documento pessoal
+* Comprovante
+* Outros
+
+Cada documento deverá poder ser vinculado a:
+
+* Cliente
+* Processo
+* Contrato
+* Andamento
+
+Informações:
+
+* Nome
+* Tipo
+* Categoria
+* Tamanho
+* Usuário responsável
+* Data
+* Versão
+
+Proteger os arquivos para que não sejam acessíveis diretamente pela URL.
+
+O download deverá passar por validação de autenticação e permissão.
+
+---
+
+# 13. CONTRATOS
+
+Criar módulo de contratos.
+
+Campos:
+
+* Cliente
+* Tipo de contrato
+* Número
+* Data de início
+* Data de término
+* Valor
+* Forma de pagamento
+* Status
+* Observações
+
+Status:
+
+* Rascunho
+* Ativo
+* Suspenso
+* Encerrado
+* Cancelado
+
+Permitir anexar documentos.
+
+Criar alertas para contratos próximos do vencimento.
+
+---
+
+# 14. HONORÁRIOS
+
+Criar módulo para controle de honorários.
+
+Tipos:
+
+* Honorários contratuais
+* Honorários sucumbenciais
+* Honorários avulsos
+* Consulta
+* Outros
+
+Campos:
+
+* Cliente
+* Processo
+* Contrato
+* Valor
+* Data de vencimento
+* Forma de pagamento
+* Status
+* Observações
+
+Status:
+
+* Pendente
+* Pago
+* Parcial
+* Vencido
+* Cancelado
+
+Permitir pagamentos parciais.
+
+---
+
+# 15. FINANCEIRO
+
+Criar módulo financeiro completo.
+
+## Contas a receber
+
+Campos:
+
+* Descrição
+* Cliente
+* Processo
+* Categoria
+* Valor
+* Vencimento
+* Data de pagamento
+* Forma de pagamento
+* Status
+* Observação
+
+## Contas a pagar
+
+Campos:
+
+* Descrição
+* Fornecedor
+* Categoria
+* Valor
+* Vencimento
+* Data de pagamento
+* Forma de pagamento
+* Status
+* Observação
+
+Categorias:
+
+* Aluguel
+* Energia
+* Internet
+* Software
+* Salários
+* Impostos
+* Material
+* Marketing
+* Honorários
+* Outros
+
+Dashboard financeiro:
+
+* Receita
+* Despesa
+* Lucro
+* Contas vencidas
+* Contas a vencer
+* Recebimentos do mês
+* Pagamentos do mês
+
+Criar gráficos financeiros.
+
+---
+
+# 16. FORNECEDORES
+
+Criar cadastro de fornecedores.
+
+Campos:
+
+* Razão social
+* Nome fantasia
+* CPF/CNPJ
+* E-mail
+* Telefone
+* WhatsApp
+* Endereço
+* Observações
+* Status
+
+---
+
+# 17. COMUNICAÇÕES
+
+Criar módulo de comunicação interna.
+
+Permitir registrar:
+
+* Ligação
+* WhatsApp
+* E-mail
+* Reunião
+* Atendimento presencial
+* Outros
+
+Campos:
+
+* Cliente
+* Processo
+* Usuário
+* Tipo
+* Data
+* Descrição
+* Observações
+
+Criar histórico de comunicação por cliente.
+
+---
+
+# 18. MODELOS DE DOCUMENTOS
+
+Criar biblioteca de modelos.
+
+Exemplos:
+
+* Procuração
+* Contrato de honorários
+* Petição
+* Declaração
+* Notificação
+* Recibo
+* Outros
+
+Permitir cadastrar modelos com variáveis:
+
+```text
+{{cliente_nome}}
+{{cliente_cpf}}
+{{cliente_endereco}}
+{{processo_numero}}
+{{processo_vara}}
+{{processo_comarca}}
+{{data_atual}}
+{{advogado_nome}}
+```
+
+Ao gerar um documento, substituir automaticamente as variáveis pelos dados cadastrados.
+
+---
+
+# 19. NOTIFICAÇÕES E ALERTAS
+
+Criar sistema de notificações internas.
+
+Notificar:
+
+* Novos prazos
+* Prazos próximos
+* Prazos vencidos
+* Audiências
+* Reuniões
+* Tarefas
+* Contas vencidas
+* Contratos próximos do vencimento
+
+Criar central de notificações no menu superior.
+
+---
+
+# 20. PORTAL DO CLIENTE
+
+Criar área exclusiva para o cliente.
+
+O cliente deverá receber acesso através de login seguro.
+
+No portal poderá visualizar:
+
+* Dados pessoais
+* Processos
+* Status dos processos
+* Andamentos
+* Documentos liberados
+* Audiências
+* Compromissos
+* Contratos
+* Honorários
+* Pagamentos
+* Comunicados
+
+O cliente NÃO deverá ter acesso às informações internas e confidenciais do escritório.
+
+Criar permissões específicas para definir quais documentos e informações podem ser visualizados pelo cliente.
+
+---
+
+# 21. LINK PÚBLICO DE ACOMPANHAMENTO
+
+Criar uma funcionalidade semelhante ao acompanhamento de ordem de serviço.
+
+Cada processo poderá possuir um link seguro para acompanhamento.
+
+Exemplo:
+
+```text
+/acompanhamento/8f7a9c...
+```
+
+O cliente poderá consultar:
+
+* Número do processo
+* Status
+* Último andamento
+* Próximo compromisso
+* Audiência
+* Prazo
+* Mensagem do escritório
+
+Não exibir informações sigilosas.
+
+O token deve ser aleatório, seguro e não previsível.
+
+Permitir revogar e gerar novo link.
+
+---
+
+# 22. RELATÓRIOS
+
+Criar módulo completo de relatórios.
+
+Relatórios:
+
+* Clientes
+* Processos
+* Processos por advogado
+* Processos por área
+* Processos por status
+* Prazos
+* Audiências
+* Tarefas
+* Contratos
+* Honorários
+* Contas a receber
+* Contas a pagar
+* Fluxo de caixa
+* Receitas
+* Despesas
+* Documentos
+* Produtividade por usuário
+
+Permitir:
+
+* Filtrar por período
+* Filtrar por cliente
+* Filtrar por advogado
+* Filtrar por status
+* Imprimir
+* Exportar CSV
+* Exportar PDF
+
+---
+
+# 23. ÁREAS DO DIREITO
+
+Criar cadastro configurável de áreas jurídicas.
+
+Exemplos:
+
+* Civil
+* Trabalhista
+* Previdenciário
+* Família
+* Empresarial
+* Tributário
+* Criminal
+* Consumidor
+* Imobiliário
+* Administrativo
+* Contratos
+* Bancário
+* Outros
+
+O administrador poderá cadastrar novas áreas.
+
+---
+
+# 24. USUÁRIOS E PERMISSÕES
+
+Criar módulo completo de usuários.
+
+Campos:
+
+* Nome
+* CPF
+* E-mail
+* Telefone
+* OAB
+* UF da OAB
+* Perfil
+* Login
+* Senha
+* Foto
+* Status
+
+Sistema de permissões granular.
+
+Permitir definir:
+
+* Visualizar
+* Criar
+* Editar
+* Excluir
+* Exportar
+
+Para cada módulo.
+
+Exemplo:
+
+```text
+Clientes
+[x] Visualizar
+[x] Criar
+[x] Editar
+[ ] Excluir
+[x] Exportar
+
+Processos
+[x] Visualizar
+[x] Criar
+[x] Editar
+[ ] Excluir
+[x] Exportar
+```
+
+---
+
+# 25. LOG DE AUDITORIA
+
+Registrar todas as ações importantes.
+
+Exemplos:
+
+* Login
+* Logout
+* Cadastro
+* Alteração
+* Exclusão
+* Download
+* Upload
+* Alteração de permissões
+* Alteração de processo
+* Alteração financeira
+
+Registrar:
+
+* Usuário
+* Data
+* Hora
+* IP
+* Ação
+* Módulo
+* Registro afetado
+* Descrição
+
+Criar tela para consulta dos logs.
+
+---
+
+# 26. PESQUISA GLOBAL
+
+Criar campo de pesquisa global no topo do sistema.
+
+Permitir pesquisar:
+
+* Clientes
+* Processos
+* Documentos
+* Contratos
+* Tarefas
+* Audiências
+
+Exibir resultados agrupados por categoria.
+
+Utilizar AJAX para pesquisa rápida.
+
+---
+
+# 27. BACKUP
+
+Criar módulo administrativo para backup.
+
+Permitir:
+
+* Gerar backup do banco
+* Download do backup
+* Listar backups
+* Excluir backups
+
+Criar estrutura preparada para backups automáticos.
+
+---
+
+# 28. CONFIGURAÇÕES
+
+Criar painel de configurações.
+
+Configurações:
+
+* Nome do escritório
+* Logo
+* CNPJ
+* Endereço
+* Telefone
+* E-mail
+* Site
+* WhatsApp
+* Cidade
+* Estado
+* CEP
+* Fuso horário
+* Moeda
+* Formato de data
+* Configurações de e-mail
+* Configurações de notificações
+
+---
+
+# 29. LGPD E SEGURANÇA
+
+O sistema deverá considerar boas práticas de proteção de dados.
+
+Implementar:
+
+* Controle de acesso
+* Senhas criptografadas com password_hash
+* PDO com prepared statements
+* Proteção contra SQL Injection
+* Proteção contra XSS
+* Proteção CSRF
+* Validação de uploads
+* Controle de sessão
+* Controle de permissões
+* Logs de auditoria
+* Proteção de documentos
+* Tokens seguros
+* Sanitização de entradas
+* Headers de segurança quando possível
+
+Não armazenar senhas em texto puro.
+
+Não expor informações sensíveis em URLs.
+
+---
+
+# 30. BANCO DE DADOS
+
+Criar banco MySQL normalizado.
+
+Criar arquivo:
+
+```text
+database/schema.sql
+```
+
+Criar todas as tabelas necessárias.
+
+Tabelas esperadas, podendo criar outras quando necessário:
+
+```text
+users
+roles
+permissions
+role_permissions
+clients
+client_contacts
+client_addresses
+processes
+process_parties
+process_movements
+process_deadlines
+hearings
+appointments
+tasks
+documents
+document_versions
+contracts
+legal_fees
+accounts_receivable
+accounts_payable
+financial_categories
+suppliers
+communications
+document_templates
+notifications
+audit_logs
+settings
+legal_areas
+backups
+```
+
+Utilizar:
+
+* Primary Keys
+* Foreign Keys
+* Indexes
+* Timestamps
+* Soft Delete quando apropriado
+
+Criar seed inicial com:
+
+* Usuário administrador
+* Perfis
+* Permissões
+* Áreas jurídicas
+* Categorias financeiras
+
+---
+
+# 31. INTERFACE
+
+Criar interface profissional utilizando Bootstrap 5.
+
+Layout:
+
+* Sidebar lateral
+* Topbar
+* Breadcrumbs
+* Cards
+* Tabelas responsivas
+* Modais
+* Formulários
+* Alerts
+* Toasts
+* Badges
+* Dropdowns
+
+Menu:
+
+```text
+Dashboard
+
+Clientes
+  - Todos
+  - Novo cliente
+
+Processos
+  - Todos
+  - Novo processo
+  - Prazos
+  - Audiências
+  - Andamentos
+
+Agenda
+
+Tarefas
+
+Documentos
+  - Todos
+  - Modelos
+
+Contratos
+
+Financeiro
+  - Dashboard
+  - Contas a receber
+  - Contas a pagar
+  - Categorias
+
+Comunicações
+
+Relatórios
+
+Usuários
+
+Configurações
+```
+
+O menu deve respeitar as permissões do usuário.
+
+---
+
+# 32. UX/UI
+
+A interface deverá ser limpa e profissional.
+
+Utilizar:
+
+* Bootstrap 5
+* Font Awesome
+* Ícones consistentes
+* Alertas visuais
+* Feedback após operações
+* Loading em requisições AJAX
+* Confirmação antes de exclusões
+* Paginação
+* Ordenação
+* Busca
+* Filtros
+* Formulários com validação
+
+Utilizar AJAX/jQuery para operações que possam melhorar a experiência.
+
+---
+
+# 33. DATATABLES
+
+Utilizar DataTables para listagens importantes.
+
+Recursos:
+
+* Pesquisa
+* Ordenação
+* Paginação
+* Filtro
+* Responsividade
+* Exportação
+
+Aplicar em:
+
+* Clientes
+* Processos
+* Documentos
+* Contratos
+* Financeiro
+* Usuários
+* Logs
+
+---
+
+# 34. API INTERNA
+
+Estruturar endpoints AJAX para operações do sistema.
+
+Exemplo:
+
+```text
+/api/clients
+/api/processes
+/api/tasks
+/api/documents
+/api/financial
+/api/notifications
+```
+
+Utilizar respostas JSON padronizadas:
+
+```json
+{
+    "success": true,
+    "message": "Operação realizada com sucesso",
+    "data": {}
+}
+```
+
+Em caso de erro:
+
+```json
+{
+    "success": false,
+    "message": "Não foi possível realizar a operação"
+}
+```
+
+---
+
+# 35. RESPONSIVIDADE
+
+O sistema deve funcionar corretamente em:
+
+* Desktop
+* Notebook
+* Tablet
+* Smartphone
+
+No celular:
+
+* Sidebar adaptável
+* Tabelas responsivas
+* Cards empilhados
+* Botões adequados
+* Formulários adaptados
+* Dashboard responsivo
+
+---
+
+# 36. TRATAMENTO DE ERROS
+
+Criar tratamento profissional de erros.
+
+Não mostrar:
+
+* Stack trace
+* Senhas
+* Dados de banco
+* Caminhos internos
+* Informações sensíveis
+
+Criar páginas:
+
+```text
+404
+403
+500
+```
+
+Criar sistema de logs internos.
+
+---
+
+# 37. VALIDAÇÕES
+
+Validar dados no frontend e backend.
+
+Exemplos:
+
+* CPF
+* CNPJ
+* E-mail
+* CEP
+* Telefone
+* Datas
+* Valores monetários
+* Arquivos
+* Campos obrigatórios
+
+Nunca confiar somente na validação JavaScript.
+
+---
+
+# 38. MÁSCARAS
+
+Utilizar máscaras para:
+
+* CPF
+* CNPJ
+* CEP
+* Telefone
+* Celular
+* Moeda
+* Data
+
+---
+
+# 39. SEED DE DEMONSTRAÇÃO
+
+Criar dados fictícios para facilitar testes.
+
+Cadastrar:
+
+* 10 clientes
+* 10 processos
+* 5 usuários
+* 10 tarefas
+* 10 compromissos
+* 10 documentos
+* Lançamentos financeiros
+* Prazos
+* Audiências
+
+Todos os dados devem ser fictícios.
+
+---
+
+# 40. README
+
+Criar README.md contendo:
+
+* Descrição do projeto
+* Tecnologias
+* Requisitos
+* Instalação
+* Configuração do banco
+* Configuração do .env
+* Como executar
+* Usuário padrão
+* Senha padrão
+* Estrutura do projeto
+* Como criar o banco
+* Como configurar uploads
+* Como realizar backup
+
+---
+
+# 41. CONFIGURAÇÃO PARA REPLIT
+
+O projeto deverá ser preparado para funcionar no Replit.
+
+Criar:
+
+```text
+.replit
+```
+
+e configurar o projeto para executar PHP.
+
+Criar também:
+
+```text
+.env.example
+```
+
+com:
+
+```env
+APP_NAME="Sistema Jurídico"
+APP_ENV=development
+APP_URL=
+
+DB_HOST=
+DB_PORT=3306
+DB_DATABASE=
+DB_USERNAME=
+DB_PASSWORD=
+
+APP_KEY=
+
+MAIL_HOST=
+MAIL_PORT=
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_FROM=
+```
+
+Nunca colocar senhas reais no código.
+
+Utilizar variáveis de ambiente.
+
+---
+
+# 42. EXPERIÊNCIA DO ADMINISTRADOR
+
+O administrador deverá conseguir controlar todo o sistema através de uma interface administrativa.
+
+Criar:
+
+* Dashboard
+* Usuários
+* Perfis
+* Permissões
+* Configurações
+* Logs
+* Backup
+* Categorias
+* Áreas jurídicas
+* Modelos de documentos
+* Configurações financeiras
+
+---
+
+# 43. REGRAS IMPORTANTES
+
+1. O sistema deve ser realmente funcional.
+2. Não criar somente telas estáticas.
+3. Todos os CRUDs devem funcionar.
+4. Todos os formulários devem salvar no banco.
+5. Todas as listagens devem buscar dados reais do banco.
+6. Utilizar AJAX quando apropriado.
+7. Utilizar PDO.
+8. Utilizar prepared statements.
+9. Implementar autenticação real.
+10. Implementar permissões reais.
+11. Implementar upload real de documentos.
+12. Implementar download protegido.
+13. Implementar logs.
+14. Implementar validações.
+15. Implementar tratamento de erros.
+16. Implementar banco de dados completo.
+17. Criar dados iniciais para teste.
+18. Criar documentação.
+19. Não utilizar dados fictícios como se fossem dados reais de produção.
+20. Não deixar funcionalidades principais como "TODO".
+
+---
+
+# 44. FLUXO PRINCIPAL
+
+O fluxo básico deverá funcionar assim:
+
+```text
+LOGIN
+  ↓
+DASHBOARD
+  ↓
+CLIENTE
+  ↓
+PROCESSO
+  ↓
+ANDAMENTOS
+  ↓
+PRAZOS
+  ↓
+AUDIÊNCIAS
+  ↓
+DOCUMENTOS
+  ↓
+TAREFAS
+  ↓
+HONORÁRIOS
+  ↓
+FINANCEIRO
+  ↓
+RELATÓRIOS
+```
+
+---
+
+# 45. FUNCIONALIDADE EXTRA — FICHA COMPLETA DO CLIENTE
+
+Criar uma página central do cliente.
+
+Exemplo:
+
+```text
+CLIENTE: João da Silva
+
+┌───────────────────────────────────────────┐
+│ Dados pessoais                            │
+├───────────────────────────────────────────┤
+│ Processos: 3                              │
+│ Documentos: 12                            │
+│ Contratos: 2                              │
+│ Pendências financeiras: R$ 1.500,00       │
+└───────────────────────────────────────────┘
+
+[Processos] [Documentos] [Contratos]
+[Financeiro] [Agenda] [Comunicações]
+```
+
+---
+
+# 46. FUNCIONALIDADE EXTRA — FICHA COMPLETA DO PROCESSO
+
+Criar uma central de controle do processo:
+
+```text
+PROCESSO Nº 0000000-00.0000.0.00.0000
+
+Cliente: João da Silva
+Advogado: Dr. Nome
+Status: Ativo
+
+----------------------------------
+
+RESUMO
+ANDAMENTOS
+PRAZOS
+AUDIÊNCIAS
+DOCUMENTOS
+TAREFAS
+FINANCEIRO
+HISTÓRICO
+```
+
+---
+
+# 47. FUNCIONALIDADE EXTRA — CENTRAL DE PENDÊNCIAS
+
+Criar uma tela chamada:
+
+```text
+MINHAS PENDÊNCIAS
+```
+
+Exibir:
+
+* Prazos
+* Tarefas
+* Audiências
+* Contas
+* Documentos pendentes
+* Contratos próximos do vencimento
+
+Ordenar por prioridade e data.
+
+---
+
+# 48. FUNCIONALIDADE EXTRA — TIMELINE
+
+Criar timeline visual para:
+
+* Histórico do cliente
+* Histórico do processo
+* Comunicações
+* Andamentos
+* Alterações importantes
+
+---
+
+# 49. FUNCIONALIDADE EXTRA — NOTAS INTERNAS
+
+Permitir criar notas internas vinculadas a:
+
+* Cliente
+* Processo
+* Tarefa
+* Contrato
+
+Notas internas nunca devem aparecer no portal do cliente.
+
+---
+
+# 50. QUALIDADE DO CÓDIGO
+
+O código deverá:
+
+* Ser limpo
+* Ser comentado quando necessário
+* Evitar repetição
+* Utilizar funções reutilizáveis
+* Utilizar classes quando apropriado
+* Separar regras de negócio
+* Separar acesso ao banco
+* Evitar SQL diretamente nas views
+* Utilizar componentes reutilizáveis
+* Utilizar validações no backend
+* Utilizar tratamento de exceções
+
+---
+
+# 51. ENTREGA
+
+Ao finalizar o desenvolvimento:
+
+1. Criar todos os arquivos necessários.
+2. Criar banco de dados.
+3. Criar tabelas.
+4. Criar seed.
+5. Criar autenticação.
+6. Criar dashboard.
+7. Criar todos os módulos.
+8. Criar CRUDs.
+9. Criar permissões.
+10. Criar portal do cliente.
+11. Criar acompanhamento público.
+12. Criar relatórios.
+13. Criar README.
+14. Verificar erros PHP.
+15. Verificar erros JavaScript.
+16. Verificar erros SQL.
+17. Testar login.
+18. Testar cadastro de cliente.
+19. Testar cadastro de processo.
+20. Testar upload/download.
+21. Testar permissões.
+22. Testar responsividade.
+23. Corrigir erros encontrados.
+
+---
+
+# 52. PRIORIDADE DE DESENVOLVIMENTO
+
+Desenvolva seguindo esta ordem:
+
+### Fase 1
+
+* Estrutura
+* Banco
+* Configuração
+* Autenticação
+* Usuários
+* Permissões
+
+### Fase 2
+
+* Dashboard
+* Clientes
+* Processos
+* Andamentos
+
+### Fase 3
+
+* Prazos
+* Audiências
+* Agenda
+* Tarefas
+
+### Fase 4
+
+* Documentos
+* Contratos
+* Modelos
+
+### Fase 5
+
+* Financeiro
+* Honorários
+* Relatórios
+
+### Fase 6
+
+* Portal do cliente
+* Acompanhamento público
+* Notificações
+
+### Fase 7
+
+* Logs
+* Backup
+* Configurações
+* Segurança
+* Refinamento visual
+
+---
+
+# 53. IMPORTANTE SOBRE A IMPLEMENTAÇÃO
+
+Não interrompa o desenvolvimento apenas porque existem muitos módulos.
+
+Comece criando a estrutura e o banco de dados e depois implemente os módulos progressivamente.
+
+Se houver limitações de tempo ou contexto, priorize primeiro as funcionalidades essenciais e mantenha a arquitetura preparada para os demais módulos.
+
+Não substitua funcionalidades reais por botões sem ação.
+
+Sempre que criar um botão, implemente sua ação correspondente.
+
+Sempre que criar um formulário, implemente:
+
+* Validação
+* Processamento
+* Banco de dados
+* Mensagem de sucesso/erro
+* Tratamento de exceções
+
+O resultado final deve ser um **sistema de gestão jurídica completo e funcional**, e não apenas um template administrativo.
+
+---
+
+# 54. PRIMEIRO PASSO
+
+Comece agora pelo projeto completo.
+
+Primeiro:
+
+1. Crie a estrutura de diretórios.
+2. Crie o banco de dados.
+3. Crie o arquivo schema.sql.
+4. Crie o seed.sql.
+5. Configure o PHP.
+6. Configure o MySQL.
+7. Implemente autenticação.
+8. Implemente usuários e permissões.
+9. Depois avance para os demais módulos.
+
+Ao finalizar cada módulo, verifique se ele está funcional antes de passar para o próximo.
+
+Priorize segurança, organização, usabilidade, responsividade e funcionamento real.
