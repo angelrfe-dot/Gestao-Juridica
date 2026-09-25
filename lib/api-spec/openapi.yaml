@@ -3,28 +3,523 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: API do sistema de gestão jurídica
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: dashboard
+  - name: clients
+  - name: processes
+  - name: tasks
+  - name: deadlines
+  - name: appointments
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
-      summary: Health check
-      description: Returns server health status
+      summary: Verifica a saúde da API
       responses:
         "200":
-          description: Healthy
+          description: API disponível
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Retorna a sessão autenticada
+      responses:
+        "200":
+          description: Usuário autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Sessão ausente ou expirada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Inicia uma sessão
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Sessão iniciada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Credenciais inválidas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: Muitas tentativas de login
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Encerra a sessão
+      responses:
+        "200":
+          description: Sessão encerrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessMessage"
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Indicadores operacionais do escritório
+      responses:
+        "200":
+          description: Resumo atualizado com dados do banco
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+  /clients:
+    get:
+      operationId: listClients
+      tags: [clients]
+      summary: Lista e pesquisa clientes
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive]
+      responses:
+        "200":
+          description: Clientes encontrados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Client"
+    post:
+      operationId: createClient
+      tags: [clients]
+      summary: Cadastra cliente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientInput"
+      responses:
+        "201":
+          description: Cliente cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Client"
+        "422":
+          description: Dados inválidos ou documento duplicado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /clients/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getClient
+      tags: [clients]
+      summary: Detalha cliente
+      responses:
+        "200":
+          description: Cliente encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientDetail"
+        "404":
+          description: Cliente não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: updateClient
+      tags: [clients]
+      summary: Atualiza cliente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientInput"
+      responses:
+        "200":
+          description: Cliente atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Client"
+        "422":
+          description: Dados inválidos ou documento duplicado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteClient
+      tags: [clients]
+      summary: Desativa cliente sem apagar o histórico
+      responses:
+        "200":
+          description: Cliente desativado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessMessage"
+  /processes:
+    get:
+      operationId: listProcesses
+      tags: [processes]
+      summary: Lista e pesquisa processos
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pre_registration, analysis, active, suspended, awaiting_decision, sentence, appeal, agreement, archived, closed]
+      responses:
+        "200":
+          description: Processos encontrados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Process"
+    post:
+      operationId: createProcess
+      tags: [processes]
+      summary: Cadastra processo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProcessInput"
+      responses:
+        "201":
+          description: Processo cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Process"
+        "422":
+          description: Dados inválidos ou número duplicado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /processes/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getProcess
+      tags: [processes]
+      summary: Detalha processo e pendências relacionadas
+      responses:
+        "200":
+          description: Processo encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProcessDetail"
+        "404":
+          description: Processo não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: updateProcess
+      tags: [processes]
+      summary: Atualiza processo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProcessInput"
+      responses:
+        "200":
+          description: Processo atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Process"
+        "422":
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteProcess
+      tags: [processes]
+      summary: Arquiva processo sem apagar o histórico
+      responses:
+        "200":
+          description: Processo arquivado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessMessage"
+  /tasks:
+    get:
+      operationId: listTasks
+      tags: [tasks]
+      summary: Lista tarefas do escritório
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [todo, in_progress, waiting, done, cancelled]
+      responses:
+        "200":
+          description: Tarefas encontradas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+    post:
+      operationId: createTask
+      tags: [tasks]
+      summary: Cria tarefa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskInput"
+      responses:
+        "201":
+          description: Tarefa criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+  /tasks/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      operationId: updateTask
+      tags: [tasks]
+      summary: Atualiza tarefa ou move no quadro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskInput"
+      responses:
+        "200":
+          description: Tarefa atualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+    delete:
+      operationId: deleteTask
+      tags: [tasks]
+      summary: Exclui tarefa
+      responses:
+        "200":
+          description: Tarefa excluída
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessMessage"
+  /deadlines:
+    get:
+      operationId: listDeadlines
+      tags: [deadlines]
+      summary: Lista prazos processuais
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, in_progress, done, overdue, cancelled]
+      responses:
+        "200":
+          description: Prazos encontrados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Deadline"
+    post:
+      operationId: createDeadline
+      tags: [deadlines]
+      summary: Cadastra prazo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeadlineInput"
+      responses:
+        "201":
+          description: Prazo cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deadline"
+  /deadlines/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      operationId: updateDeadline
+      tags: [deadlines]
+      summary: Atualiza prazo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeadlineInput"
+      responses:
+        "200":
+          description: Prazo atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deadline"
+    delete:
+      operationId: deleteDeadline
+      tags: [deadlines]
+      summary: Exclui prazo
+      responses:
+        "200":
+          description: Prazo excluído
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessMessage"
+  /appointments:
+    get:
+      operationId: listAppointments
+      tags: [appointments]
+      summary: Lista compromissos e audiências
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Compromissos encontrados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Appointment"
+    post:
+      operationId: createAppointment
+      tags: [appointments]
+      summary: Cadastra compromisso
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentInput"
+      responses:
+        "201":
+          description: Compromisso cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+  /appointments/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      operationId: updateAppointment
+      tags: [appointments]
+      summary: Atualiza compromisso
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentInput"
+      responses:
+        "200":
+          description: Compromisso atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+    delete:
+      operationId: deleteAppointment
+      tags: [appointments]
+      summary: Exclui compromisso
+      responses:
+        "200":
+          description: Compromisso excluído
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessMessage"
 components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
   schemas:
     HealthStatus:
       type: object
@@ -33,4 +528,269 @@ components:
           type: string
       required:
         - status
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+    SuccessMessage:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { type: string }
+      required: [id, name, email, role]
+    LoginInput:
+      type: object
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+      required: [email, password]
+    DashboardSummary:
+      type: object
+      properties:
+        clients_total: { type: integer }
+        clients_active: { type: integer }
+        processes_total: { type: integer }
+        processes_active: { type: integer }
+        deadlines_open: { type: integer }
+        deadlines_overdue: { type: integer }
+        tasks_open: { type: integer }
+        appointments_today: { type: integer }
+        upcoming_deadlines:
+          type: array
+          items: { $ref: "#/components/schemas/Deadline" }
+        upcoming_appointments:
+          type: array
+          items: { $ref: "#/components/schemas/Appointment" }
+        recent_activity:
+          type: array
+          items: { $ref: "#/components/schemas/ActivityItem" }
+      required: [clients_total, clients_active, processes_total, processes_active, deadlines_open, deadlines_overdue, tasks_open, appointments_today, upcoming_deadlines, upcoming_appointments, recent_activity]
+    ActivityItem:
+      type: object
+      properties:
+        label: { type: string }
+        description: { type: string }
+        created_at: { type: string, format: date-time }
+        category: { type: string }
+      required: [label, description, created_at, category]
+    Client:
+      type: object
+      properties:
+        id: { type: integer }
+        person_type: { type: string, enum: [individual, company] }
+        name: { type: string }
+        document: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
+        phone: { type: ["string", "null"] }
+        city: { type: ["string", "null"] }
+        state: { type: ["string", "null"] }
+        status: { type: string, enum: [active, inactive] }
+        created_at: { type: string, format: date-time }
+        processes_count: { type: integer }
+      required: [id, person_type, name, status, created_at, processes_count]
+    ClientDetail:
+      allOf:
+        - $ref: "#/components/schemas/Client"
+        - type: object
+          properties:
+            rg: { type: ["string", "null"] }
+            birth_date: { type: ["string", "null"], format: date }
+            marital_status: { type: ["string", "null"] }
+            profession: { type: ["string", "null"] }
+            whatsapp: { type: ["string", "null"] }
+            zip_code: { type: ["string", "null"] }
+            address: { type: ["string", "null"] }
+            address_number: { type: ["string", "null"] }
+            complement: { type: ["string", "null"] }
+            district: { type: ["string", "null"] }
+            notes: { type: ["string", "null"] }
+            processes:
+              type: array
+              items: { $ref: "#/components/schemas/Process" }
+            tasks:
+              type: array
+              items: { $ref: "#/components/schemas/Task" }
+            deadlines:
+              type: array
+              items: { $ref: "#/components/schemas/Deadline" }
+    ClientInput:
+      type: object
+      properties:
+        person_type: { type: string, enum: [individual, company] }
+        name: { type: string, minLength: 2, maxLength: 180 }
+        document: { type: ["string", "null"], maxLength: 20 }
+        email: { type: ["string", "null"], format: email }
+        phone: { type: ["string", "null"], maxLength: 40 }
+        rg: { type: ["string", "null"], maxLength: 40 }
+        birth_date: { type: ["string", "null"], format: date }
+        marital_status: { type: ["string", "null"], maxLength: 40 }
+        profession: { type: ["string", "null"], maxLength: 100 }
+        whatsapp: { type: ["string", "null"], maxLength: 40 }
+        zip_code: { type: ["string", "null"], maxLength: 12 }
+        address: { type: ["string", "null"], maxLength: 180 }
+        address_number: { type: ["string", "null"], maxLength: 20 }
+        complement: { type: ["string", "null"], maxLength: 100 }
+        district: { type: ["string", "null"], maxLength: 100 }
+        city: { type: ["string", "null"], maxLength: 100 }
+        state: { type: ["string", "null"], maxLength: 2 }
+        notes: { type: ["string", "null"], maxLength: 4000 }
+        status: { type: string, enum: [active, inactive] }
+      required: [person_type, name]
+    Process:
+      type: object
+      properties:
+        id: { type: integer }
+        case_number: { type: string }
+        client_id: { type: integer }
+        client_name: { type: string }
+        area: { type: string }
+        court: { type: ["string", "null"] }
+        venue: { type: ["string", "null"] }
+        jurisdiction: { type: ["string", "null"] }
+        status: { type: string, enum: [pre_registration, analysis, active, suspended, awaiting_decision, sentence, appeal, agreement, archived, closed] }
+        priority: { type: string, enum: [low, normal, high, urgent] }
+        amount: { type: ["number", "null"] }
+        distribution_date: { type: ["string", "null"], format: date }
+        created_at: { type: string, format: date-time }
+        deadlines_count: { type: integer }
+        next_deadline: { type: ["string", "null"], format: date }
+      required: [id, case_number, client_id, client_name, area, status, priority, created_at, deadlines_count]
+    ProcessDetail:
+      allOf:
+        - $ref: "#/components/schemas/Process"
+        - type: object
+          properties:
+            responsible_user_id: { type: ["integer", "null"] }
+            responsible_name: { type: ["string", "null"] }
+            court: { type: ["string", "null"] }
+            venue: { type: ["string", "null"] }
+            jurisdiction: { type: ["string", "null"] }
+            process_type: { type: ["string", "null"] }
+            class_name: { type: ["string", "null"] }
+            subject: { type: ["string", "null"] }
+            opposing_party: { type: ["string", "null"] }
+            opposing_lawyer: { type: ["string", "null"] }
+            confidential: { type: boolean }
+            free_justice: { type: boolean }
+            notes: { type: ["string", "null"] }
+            deadlines:
+              type: array
+              items: { $ref: "#/components/schemas/Deadline" }
+            tasks:
+              type: array
+              items: { $ref: "#/components/schemas/Task" }
+            appointments:
+              type: array
+              items: { $ref: "#/components/schemas/Appointment" }
+    ProcessInput:
+      type: object
+      properties:
+        case_number: { type: string, minLength: 3, maxLength: 50 }
+        client_id: { type: integer }
+        responsible_user_id: { type: ["integer", "null"] }
+        area: { type: string, minLength: 2, maxLength: 100 }
+        court: { type: ["string", "null"], maxLength: 120 }
+        venue: { type: ["string", "null"], maxLength: 120 }
+        jurisdiction: { type: ["string", "null"], maxLength: 120 }
+        process_type: { type: ["string", "null"], maxLength: 100 }
+        class_name: { type: ["string", "null"], maxLength: 120 }
+        subject: { type: ["string", "null"], maxLength: 180 }
+        opposing_party: { type: ["string", "null"], maxLength: 180 }
+        opposing_lawyer: { type: ["string", "null"], maxLength: 180 }
+        status: { type: string, enum: [pre_registration, analysis, active, suspended, awaiting_decision, sentence, appeal, agreement, archived, closed] }
+        priority: { type: string, enum: [low, normal, high, urgent] }
+        amount: { type: ["number", "null"], minimum: 0 }
+        distribution_date: { type: ["string", "null"], format: date }
+        confidential: { type: boolean }
+        free_justice: { type: boolean }
+        notes: { type: ["string", "null"], maxLength: 4000 }
+      required: [case_number, client_id, area]
+    Task:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        description: { type: ["string", "null"] }
+        status: { type: string, enum: [todo, in_progress, waiting, done, cancelled] }
+        priority: { type: string, enum: [low, normal, high, urgent] }
+        due_date: { type: ["string", "null"], format: date }
+        client_id: { type: ["integer", "null"] }
+        client_name: { type: ["string", "null"] }
+        process_id: { type: ["integer", "null"] }
+        process_number: { type: ["string", "null"] }
+        created_at: { type: string, format: date-time }
+      required: [id, title, status, priority, created_at]
+    TaskInput:
+      type: object
+      properties:
+        title: { type: string, minLength: 2, maxLength: 180 }
+        description: { type: ["string", "null"], maxLength: 4000 }
+        status: { type: string, enum: [todo, in_progress, waiting, done, cancelled] }
+        priority: { type: string, enum: [low, normal, high, urgent] }
+        due_date: { type: ["string", "null"], format: date }
+        client_id: { type: ["integer", "null"] }
+        process_id: { type: ["integer", "null"] }
+      required: [title]
+    Deadline:
+      type: object
+      properties:
+        id: { type: integer }
+        description: { type: string }
+        due_date: { type: string, format: date }
+        status: { type: string, enum: [pending, in_progress, done, overdue, cancelled] }
+        priority: { type: string, enum: [low, normal, high, urgent] }
+        client_id: { type: ["integer", "null"] }
+        client_name: { type: ["string", "null"] }
+        process_id: { type: ["integer", "null"] }
+        process_number: { type: ["string", "null"] }
+        created_at: { type: string, format: date-time }
+      required: [id, description, due_date, status, priority, created_at]
+    DeadlineInput:
+      type: object
+      properties:
+        description: { type: string, minLength: 2, maxLength: 180 }
+        due_date: { type: string, format: date }
+        status: { type: string, enum: [pending, in_progress, done, overdue, cancelled] }
+        priority: { type: string, enum: [low, normal, high, urgent] }
+        client_id: { type: ["integer", "null"] }
+        process_id: { type: ["integer", "null"] }
+      required: [description, due_date]
+    Appointment:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        kind: { type: string, enum: [meeting, hearing, consultation, return, appointment, task, internal_event] }
+        starts_at: { type: string, format: date-time }
+        location: { type: ["string", "null"] }
+        online_url: { type: ["string", "null"] }
+        status: { type: string, enum: [scheduled, completed, cancelled] }
+        client_id: { type: ["integer", "null"] }
+        client_name: { type: ["string", "null"] }
+        process_id: { type: ["integer", "null"] }
+        process_number: { type: ["string", "null"] }
+        created_at: { type: string, format: date-time }
+      required: [id, title, kind, starts_at, status, created_at]
+    AppointmentInput:
+      type: object
+      properties:
+        title: { type: string, minLength: 2, maxLength: 180 }
+        kind: { type: string, enum: [meeting, hearing, consultation, return, appointment, task, internal_event] }
+        starts_at: { type: string, format: date-time }
+        location: { type: ["string", "null"], maxLength: 180 }
+        online_url: { type: ["string", "null"], format: uri }
+        status: { type: string, enum: [scheduled, completed, cancelled] }
+        client_id: { type: ["integer", "null"] }
+        process_id: { type: ["integer", "null"] }
+      required: [title, kind, starts_at]
 

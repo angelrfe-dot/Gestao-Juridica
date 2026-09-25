@@ -360,7 +360,15 @@ export async function customFetch<T = unknown>(
 
   const requestInfo = { method, url: resolveUrl(input) };
 
-  const response = await fetch(input, { ...init, method, headers });
+  // Browser session authentication is cookie based.  Send the double-submit
+  // CSRF token for state-changing requests while preserving caller headers.
+  const csrf = typeof document !== "undefined"
+    ? document.cookie.split("; ").find((v) => v.startsWith("csrf_token="))?.split("=")[1]
+    : undefined;
+  if (csrf && ["POST", "PATCH", "DELETE"].includes(method) && !headers.has("x-csrf-token")) {
+    headers.set("x-csrf-token", decodeURIComponent(csrf));
+  }
+  const response = await fetch(input, { ...init, method, headers, credentials: init.credentials ?? "same-origin" });
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);

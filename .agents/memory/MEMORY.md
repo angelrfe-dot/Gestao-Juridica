@@ -1,0 +1,1 @@
+- [MariaDB workspace bootstrap](mariadb-workspace-bootstrap.md) — MariaDB 10.11 preview databases need install-db initialization, an explicit private socket, and persisted local credentials across restarts.
