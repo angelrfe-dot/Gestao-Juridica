@@ -141,11 +141,12 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
 
 function Login() {
   const [, setLocation] = useLocation();
+  const qc = useQueryClient();
   const login = useLogin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const submit = (e: FormEvent) => { e.preventDefault(); setError(''); login.mutate({ data: { email, password } }, { onSuccess: () => setLocation('/'), onError: () => setError('E-mail ou senha não conferem. Tente novamente.') }); };
+  const submit = (e: FormEvent) => { e.preventDefault(); setError(''); login.mutate({ data: { email, password } }, { onSuccess: (user) => { qc.setQueryData(getGetCurrentUserQueryKey(), user); setLocation('/'); }, onError: () => setError('E-mail ou senha não conferem. Tente novamente.') }); };
   return <div className="login-page"><div className="login-aside"><div className="brand login-brand"><div className="brand-seal"><ShieldCheck size={19} /></div><div><strong>Âncora</strong><small>gestão jurídica</small></div></div><div className="login-quote"><span>Uma boa prática começa<br />com o próximo passo claro.</span><small>Workspace operacional para equipes jurídicas brasileiras.</small></div><div className="login-aside-footer"><span>ÂNCORA / 2025</span><span>LGPD • PRIVADO</span></div></div><div className="login-form-wrap"><div className="login-form-card"><div className="eyebrow">Acesso do escritório</div><h1>Bom dia.</h1><p>Entre para encontrar o fio da sua operação.</p><form onSubmit={submit}><Field label="E-mail"><TextInput value={email} onChange={setEmail} type="email" placeholder="voce@escritorio.com.br" required testId="input-email" /></Field><Field label="Senha"><TextInput value={password} onChange={setPassword} type="password" placeholder="Mínimo de 8 caracteres" required testId="input-password" /></Field>{error && <div className="form-error" data-testid="status-login-error">{error}</div>}<button className="btn btn-primary btn-lg w-100 mt-2" disabled={login.isPending} data-testid="button-submit-login">{login.isPending ? 'Autenticando…' : 'Entrar no workspace'}<ArrowRight size={17} /></button></form><div className="login-help"><span>Ambiente restrito</span><span className="secure-dot" />Sessão segura</div></div></div></div>;
 }
 
