@@ -54,9 +54,43 @@ if (in_array($resource,['clients','processes','tasks','deadlines','appointments'
  }
  if ($method==='DELETE' && $id!==null) { $sql=$resource==='clients' ? "UPDATE clients SET status='inactive' WHERE id=?" : ($resource==='processes' ? "UPDATE processes SET status='archived' WHERE id=?" : "DELETE FROM $table WHERE id=?"); q($sql,[$id]); audit($resource==='clients'?'deactivate':($resource==='processes'?'archive':'delete'),$resource,$id); json_out(['message'=>'Registro atualizado']); }
  if (in_array($method,['POST','PATCH'],true)) {
-   $d=body(); $required=['title']; if($resource==='clients')$required=['person_type','name']; elseif($resource==='processes')$required=['case_number','client_id','area']; elseif($resource==='deadlines')$required=['description','due_date']; elseif($resource==='appointments')$required=['title','kind','starts_at']; validate($d,$required,$enums);
+   $d=body(); $required=['title']; if($resource==='clients')$required=['person_type','name']; elseif($resource==='processes')$required=['case_number','client_id','area']; elseif($resource==='deadlines')$required=['description','due_date']; elseif($resource==='appointments')$required=['title','kind','starts_at'];
+   $resourceEnums=$resource==='clients' ? array_merge($enums,['person_type'=>['individual','company']]) : $enums;
+   validate($d,$required,$resourceEnums);
    $allowed=['person_type','name','document','email','phone','rg','birth_date','marital_status','profession','whatsapp','zip_code','address','address_number','complement','district','city','state','notes','status','case_number','client_id','responsible_user_id','area','court','venue','jurisdiction','process_type','class_name','subject','opposing_party','opposing_lawyer','priority','amount','distribution_date','confidential','free_justice','title','description','due_date','process_id','kind','starts_at','location','online_url'];
-   $d=array_intersect_key($d,array_flip($allowed)); if($method==='PATCH'){if(!$id)fail('ID inválido',400);$set=[];$p=[];foreach($d as $k=>$v){$set[]="$k=?";$p[]=$v;}if(!$set)fail('Nenhuma alteração',422);$p[]=$id;q("UPDATE $table SET ".implode(',',$set)." WHERE id=?",$p);}else{$ks=array_keys($d);if(!$ks)fail('Dados inválidos',422);q("INSERT INTO $table (".implode(',',$ks).") VALUES (".implode(',',array_fill(0,count($ks),'?')).")",array_values($d));$id=(int)db()->lastInsertId();}
+   $d=array_intersect_key($d,array_flip($allowed));
+   if($resource==='clients'){
+     $current=null;
+     if($method==='PATCH'){
+       if(!$id)fail('ID inválido',400);
+       $current=q("SELECT person_type,document,email,phone FROM clients WHERE id=?",[$id])->fetch();
+       if(!$current)fail('Cliente não encontrado',404);
+     }
+     $personType=(string)($d['person_type'] ?? $current['person_type'] ?? '');
+     foreach(['document','email','phone'] as $field){
+       if(!array_key_exists($field,$d)) continue;
+       if($d[$field]!==null && !is_string($d[$field])) fail("Valor inválido: $field",422);
+       $value=trim((string)($d[$field] ?? ''));
+       if($value===''){$d[$field]=null;continue;}
+       $unchanged=$current && $value===(string)($current[$field] ?? '') &&
+         !($field==='document' && $personType!==$current['person_type']);
+       if($field==='document'){
+         if(!$unchanged && !valid_brazilian_document($value,$personType)) fail($personType==='individual'?'CPF inválido':'CNPJ inválido',422);
+         $d[$field]=$unchanged ? $current[$field] : strtoupper($value);
+       }elseif($field==='email'){
+         if(!$unchanged && (strlen($value)>190 || !filter_var($value,FILTER_VALIDATE_EMAIL))) fail('E-mail inválido',422);
+         $d[$field]=$unchanged ? $current[$field] : strtolower($value);
+       }else{
+         if(!$unchanged && !valid_brazilian_phone($value)) fail('Telefone inválido',422);
+         $d[$field]=$unchanged ? $current[$field] : $value;
+       }
+     }
+     if($current && $personType!==$current['person_type'] && !array_key_exists('document',$d) && !empty($current['document']) &&
+       !valid_brazilian_document((string)$current['document'],$personType)){
+       fail($personType==='individual'?'CPF inválido':'CNPJ inválido',422);
+     }
+   }
+   if($method==='PATCH'){$set=[];$p=[];foreach($d as $k=>$v){$set[]="$k=?";$p[]=$v;}if(!$set)fail('Nenhuma alteração',422);$p[]=$id;q("UPDATE $table SET ".implode(',',$set)." WHERE id=?",$p);}else{$ks=array_keys($d);if(!$ks)fail('Dados inválidos',422);q("INSERT INTO $table (".implode(',',$ks).") VALUES (".implode(',',array_fill(0,count($ks),'?')).")",array_values($d));$id=(int)db()->lastInsertId();}
    audit($method==='POST'?'create':'update',$resource,$id);
    if ($resource==='clients') {
      $r=q("SELECT x.*,COALESCE(pc.processes_count,0) processes_count FROM clients x LEFT JOIN (SELECT client_id,COUNT(*) processes_count FROM processes WHERE status<>'archived' GROUP BY client_id) pc ON pc.client_id=x.id WHERE x.id=?",[$id])->fetch();

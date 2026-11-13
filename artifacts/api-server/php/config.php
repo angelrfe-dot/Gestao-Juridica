@@ -39,6 +39,47 @@ function validate(array $d, array $required, array $enums=[]): void {
     foreach ($required as $k) if (!array_key_exists($k,$d) || $d[$k] === '' || $d[$k] === null) fail("Campo obrigatório: $k",422);
     foreach ($enums as $k=>$allowed) if (isset($d[$k]) && !in_array($d[$k],$allowed,true)) fail("Valor inválido: $k",422);
 }
+function valid_brazilian_cpf(string $value): bool {
+    if (!preg_match('/^[0-9.\-\s]+$/', trim($value))) return false;
+    $cpf = preg_replace('/\D/', '', $value);
+    if (strlen($cpf) !== 11 || preg_match('/^(\d)\1{10}$/', $cpf)) return false;
+    $digit = static function (string $numbers, int $firstWeight): int {
+        $sum = 0;
+        for ($i=0; $i<strlen($numbers); $i++) $sum += (int)$numbers[$i] * ($firstWeight-$i);
+        $remainder = $sum % 11;
+        return $remainder < 2 ? 0 : 11-$remainder;
+    };
+    $first = $digit(substr($cpf,0,9),10);
+    $second = $digit(substr($cpf,0,9).$first,11);
+    return (int)$cpf[9] === $first && (int)$cpf[10] === $second;
+}
+function valid_brazilian_cnpj(string $value): bool {
+    $cnpj = strtoupper($value);
+    if (preg_match('/[^A-Z0-9.\/\-\s]/', $cnpj)) return false;
+    $cnpj = preg_replace('/[.\/\-\s]/', '', $cnpj);
+    if (!preg_match('/^[A-Z0-9]{12}\d{2}$/', $cnpj) || preg_match('/^(\d)\1{13}$/', $cnpj)) return false;
+    $values = array_map(static fn(string $character): int => ord($character)-48, str_split(substr($cnpj,0,12)));
+    $calculate = static function (array $numbers, array $weights): int {
+        $sum = 0;
+        foreach ($numbers as $index=>$number) $sum += $number*$weights[$index];
+        $remainder = $sum % 11;
+        return $remainder < 2 ? 0 : 11-$remainder;
+    };
+    $first = $calculate($values,[5,4,3,2,9,8,7,6,5,4,3,2]);
+    $second = $calculate([...$values,$first],[6,5,4,3,2,9,8,7,6,5,4,3,2]);
+    return (int)$cnpj[12] === $first && (int)$cnpj[13] === $second;
+}
+function valid_brazilian_document(string $value, string $personType): bool {
+    return $personType === 'individual' ? valid_brazilian_cpf($value) :
+        ($personType === 'company' && valid_brazilian_cnpj($value));
+}
+function valid_brazilian_phone(string $value): bool {
+    if (!preg_match('/^\+?[\d\s().-]+$/u', trim($value))) return false;
+    $digits = preg_replace('/\D/', '', $value);
+    if ((str_starts_with(trim($value), '+') || strlen($digits)>11) && str_starts_with($digits,'55')) $digits = substr($digits,2);
+    return (bool)preg_match('/^[1-9]\d(?:[2-9]\d{7}|9\d{8})$/', $digits) &&
+        !preg_match('/^(\d)\1+$/', $digits);
+}
 function q(string $sql, array $params=[]): PDOStatement { $s=db()->prepare($sql); $s->execute($params); return $s; }
 function audit(string $action, string $entity, ?int $entityId = null): void {
     if (empty($_SESSION['user_id'])) return;

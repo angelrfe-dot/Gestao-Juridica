@@ -22,6 +22,10 @@ import type {
   Client, ClientDetail, Process, ProcessDetail, Task, Deadline, Appointment,
   ClientInput, ProcessInput, TaskInput, DeadlineInput, AppointmentInput, User
 } from '@workspace/api-client-react';
+import {
+  formatBrazilianDocument, formatBrazilianPhone, isValidBrazilianDocument,
+  isValidBrazilianEmail, isValidBrazilianPhone, type BrazilianPersonType
+} from '@/lib/br-form-validation';
 import NotFound from '@/pages/not-found';
 import { ErrorBoundary } from '@/components/error-boundary';
 
@@ -94,16 +98,16 @@ function Modal({ title, onClose, children, wide = false }: { title: string; onCl
   </div>;
 }
 
-function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
-  return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
+function Field({ label, children, hint, error }: { label: string; children: ReactNode; hint?: string; error?: string }) {
+  return <label className={`field ${error ? 'has-error' : ''}`}><span>{label}</span>{children}{error ? <small className="field-error" role="alert">{error}</small> : hint && <small>{hint}</small>}</label>;
 }
 
-function TextInput({ value, onChange, placeholder, type = 'text', required = false, autoComplete, testId }: { value: string; onChange: (value: string) => void; placeholder?: string; type?: string; required?: boolean; autoComplete?: string; testId: string }) {
-  return <input className="form-control sj-input" type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} required={required} autoComplete={autoComplete} data-testid={testId} />;
+function TextInput({ value, onChange, placeholder, type = 'text', required = false, autoComplete, testId, invalid, inputMode, maxLength }: { value: string; onChange: (value: string) => void; placeholder?: string; type?: string; required?: boolean; autoComplete?: string; testId: string; invalid?: boolean; inputMode?: 'text' | 'email' | 'tel' | 'numeric'; maxLength?: number }) {
+  return <input className="form-control sj-input" type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} required={required} autoComplete={autoComplete} data-testid={testId} aria-invalid={invalid || undefined} inputMode={inputMode} maxLength={maxLength} />;
 }
 
-function SelectInput({ value, onChange, options, testId }: { value: string; onChange: (value: string) => void; options: { value: string; label: string }[]; testId: string }) {
-  return <select className="form-select sj-input" value={value} onChange={(e) => onChange(e.target.value)} data-testid={testId}>{options.map((o) => <option value={o.value} key={o.value}>{o.label}</option>)}</select>;
+function SelectInput({ value, onChange, options, testId, invalid }: { value: string; onChange: (value: string) => void; options: { value: string; label: string }[]; testId: string; invalid?: boolean }) {
+  return <select className="form-select sj-input" value={value} onChange={(e) => onChange(e.target.value)} data-testid={testId} aria-invalid={invalid || undefined}>{options.map((o) => <option value={o.value} key={o.value}>{o.label}</option>)}</select>;
 }
 
 function PageHeader({ eyebrow, title, detail, action }: { eyebrow: string; title: string; detail?: string; action?: ReactNode }) {
@@ -177,10 +181,94 @@ function Dashboard() {
 function ClientForm({ initial, onClose, onSaved }: { initial?: Client | ClientDetail; onClose: () => void; onSaved: () => void }) {
   const qc = useQueryClient(); const create = useCreateClient(); const update = useUpdateClient();
   const [form, setForm] = useState<ClientInput>({ person_type: initial?.person_type ?? 'individual', name: initial?.name ?? '', document: initial?.document ?? '', email: initial?.email ?? '', phone: initial?.phone ?? '', city: initial?.city ?? '', state: initial?.state ?? '', status: initial?.status ?? 'active' });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState('');
   const set = (key: keyof ClientInput, value: string) => setForm((old) => ({ ...old, [key]: value }));
-  const submit = (e: FormEvent) => { e.preventDefault(); if (!form.name.trim()) return; const payload = { ...form, name: form.name.trim() }; const done = () => { invalidate(qc, [getListClientsQueryKey(), getGetDashboardSummaryQueryKey(), ...(initial ? [getGetClientQueryKey(initial.id)] : [])]); onSaved(); }; initial ? update.mutate({ id: initial.id, data: payload }, { onSuccess: done }) : create.mutate({ data: payload }, { onSuccess: done }); };
+  const personType = form.person_type as BrazilianPersonType;
+  const documentLabel = personType === 'individual' ? 'CPF' : 'CNPJ';
+  const documentPlaceholder = personType === 'individual' ? '000.000.000-00' : '00.000.000/0000-00';
+  const setPersonType = (value: string) => {
+    const nextType = value as BrazilianPersonType;
+    setForm((old) => ({
+      ...old,
+      person_type: nextType,
+      document: formatBrazilianDocument(old.document ?? '', nextType),
+    }));
+    setErrors((old) => ({ ...old, document: '' }));
+  };
+  const validateForm = () => {
+    const nextErrors: Record<string, string> = {};
+    const document = (form.document ?? '').trim();
+    const email = (form.email ?? '').trim();
+    const phone = (form.phone ?? '').trim();
+    const documentChanged = !initial || document !== (initial.document ?? '') || form.person_type !== initial.person_type;
+    const emailChanged = !initial || email !== (initial.email ?? '');
+    const phoneChanged = !initial || phone !== (initial.phone ?? '');
+
+    if (!form.name.trim()) nextErrors.name = 'Informe o nome ou a razão social.';
+    if (document && documentChanged && !isValidBrazilianDocument(document, personType)) {
+      nextErrors.document = `Informe um ${documentLabel} válido.`;
+    }
+    if (email && emailChanged && !isValidBrazilianEmail(email)) {
+      nextErrors.email = 'Informe um e-mail válido.';
+    }
+    if (phone && phoneChanged && !isValidBrazilianPhone(phone)) {
+      nextErrors.phone = 'Informe um telefone brasileiro com DDD válido.';
+    }
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setSubmitError('');
+    if (!validateForm()) return;
+    const normalizeOptional = (value?: string | null) => value?.trim() || null;
+    const cleanDocument = normalizeOptional(form.document);
+    const cleanEmail = normalizeOptional(form.email);
+    const cleanPhone = normalizeOptional(form.phone);
+    const payload = {
+      ...form,
+      name: form.name.trim(),
+      document: initial && cleanDocument === (initial.document ?? '') ? initial.document : cleanDocument?.toUpperCase() ?? null,
+      email: initial && cleanEmail === (initial.email ?? '') ? initial.email : cleanEmail?.toLowerCase() ?? null,
+      phone: initial && cleanPhone === (initial.phone ?? '') ? initial.phone : cleanPhone,
+    };
+    const done = () => { invalidate(qc, [getListClientsQueryKey(), getGetDashboardSummaryQueryKey(), ...(initial ? [getGetClientQueryKey(initial.id)] : [])]); onSaved(); };
+    const failed = (error: unknown) => {
+      const detail = error as { data?: { error?: string }; message?: string };
+      setSubmitError(detail?.data?.error || detail?.message || 'Não foi possível salvar o cliente. Tente novamente.');
+    };
+    initial
+      ? update.mutate({ id: initial.id, data: payload }, { onSuccess: done, onError: failed })
+      : create.mutate({ data: payload }, { onSuccess: done, onError: failed });
+  };
   const pending = create.isPending || update.isPending;
-  return <Modal title={initial ? 'Editar cliente' : 'Novo cliente'} onClose={onClose} wide><form onSubmit={submit}><div className="form-grid"><Field label="Nome completo / razão social"><TextInput value={form.name} onChange={(v) => set('name', v)} placeholder="Ex.: Helena Duarte" required testId="input-client-name" /></Field><Field label="Tipo"><SelectInput value={form.person_type} onChange={(v) => set('person_type', v)} options={[{ value: 'individual', label: 'Pessoa física' }, { value: 'company', label: 'Pessoa jurídica' }]} testId="select-client-person-type" /></Field><Field label="CPF / CNPJ"><TextInput value={form.document ?? ''} onChange={(v) => set('document', v)} placeholder="000.000.000-00" testId="input-client-document" /></Field><Field label="E-mail"><TextInput value={form.email ?? ''} onChange={(v) => set('email', v)} type="email" placeholder="cliente@email.com" testId="input-client-email" /></Field><Field label="Telefone"><TextInput value={form.phone ?? ''} onChange={(v) => set('phone', v)} placeholder="(11) 00000-0000" testId="input-client-phone" /></Field><Field label="Cidade"><TextInput value={form.city ?? ''} onChange={(v) => set('city', v)} placeholder="São Paulo" testId="input-client-city" /></Field><Field label="Estado"><TextInput value={form.state ?? ''} onChange={(v) => set('state', v)} placeholder="SP" testId="input-client-state" /></Field><Field label="Status"><SelectInput value={form.status ?? 'active'} onChange={(v) => set('status', v)} options={[{ value: 'active', label: 'Ativo' }, { value: 'inactive', label: 'Inativo' }]} testId="select-client-status" /></Field></div><div className="modal-actions"><button type="button" className="btn btn-link" onClick={onClose} data-testid="button-cancel-client">Cancelar</button><button className="btn btn-primary" disabled={pending} data-testid="button-save-client">{pending ? 'Salvando…' : initial ? 'Salvar alterações' : 'Cadastrar cliente'}</button></div></form></Modal>;
+  return <Modal title={initial ? 'Editar cliente' : 'Novo cliente'} onClose={onClose} wide>
+    <form onSubmit={submit} noValidate>
+      <div className="form-grid">
+        <Field label="Nome completo / razão social" error={errors.name}>
+          <TextInput value={form.name} onChange={(v) => { set('name', v); setErrors((old) => ({ ...old, name: '' })); }} placeholder="Ex.: Helena Duarte" required invalid={!!errors.name} autoComplete="name" testId="input-client-name" />
+        </Field>
+        <Field label="Tipo">
+          <SelectInput value={form.person_type} onChange={setPersonType} options={[{ value: 'individual', label: 'Pessoa física' }, { value: 'company', label: 'Pessoa jurídica' }]} testId="select-client-person-type" />
+        </Field>
+        <Field label={documentLabel} hint={personType === 'company' ? 'Aceita CNPJ numérico ou alfanumérico.' : 'Digite apenas os números ou cole o CPF.'} error={errors.document}>
+          <TextInput value={form.document ?? ''} onChange={(v) => { set('document', formatBrazilianDocument(v, personType)); setErrors((old) => ({ ...old, document: '' })); }} placeholder={documentPlaceholder} invalid={!!errors.document} inputMode={personType === 'individual' ? 'numeric' : 'text'} maxLength={personType === 'individual' ? 14 : 18} testId="input-client-document" />
+        </Field>
+        <Field label="E-mail" hint="Opcional; será salvo em letras minúsculas." error={errors.email}>
+          <TextInput value={form.email ?? ''} onChange={(v) => { set('email', v); setErrors((old) => ({ ...old, email: '' })); }} type="email" placeholder="cliente@email.com" autoComplete="email" invalid={!!errors.email} maxLength={190} testId="input-client-email" />
+        </Field>
+        <Field label="Telefone" hint="Digite com DDD; também aceita +55." error={errors.phone}>
+          <TextInput value={form.phone ?? ''} onChange={(v) => { set('phone', formatBrazilianPhone(v)); setErrors((old) => ({ ...old, phone: '' })); }} placeholder="(11) 98765-4321" autoComplete="tel" inputMode="tel" invalid={!!errors.phone} maxLength={20} testId="input-client-phone" />
+        </Field>
+        <Field label="Cidade"><TextInput value={form.city ?? ''} onChange={(v) => set('city', v)} placeholder="São Paulo" autoComplete="address-level2" testId="input-client-city" /></Field>
+        <Field label="Estado"><TextInput value={form.state ?? ''} onChange={(v) => set('state', v.toUpperCase().slice(0, 2))} placeholder="SP" autoComplete="address-level1" maxLength={2} testId="input-client-state" /></Field>
+        <Field label="Status"><SelectInput value={form.status ?? 'active'} onChange={(v) => set('status', v)} options={[{ value: 'active', label: 'Ativo' }, { value: 'inactive', label: 'Inativo' }]} testId="select-client-status" /></Field>
+      </div>
+      {submitError && <div className="form-error" role="alert" data-testid="status-client-error">{submitError}</div>}
+      <div className="modal-actions"><button type="button" className="btn btn-link" onClick={onClose} data-testid="button-cancel-client">Cancelar</button><button className="btn btn-primary" disabled={pending} data-testid="button-save-client">{pending ? 'Salvando…' : initial ? 'Salvar alterações' : 'Cadastrar cliente'}</button></div>
+    </form>
+  </Modal>;
 }
 
 function Clients() {

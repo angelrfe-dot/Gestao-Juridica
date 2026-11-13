@@ -210,14 +210,18 @@ a { color: inherit; text-decoration: none; }
 .field { display: block; min-width: 0; margin-bottom: 20px; }
 .field > span { display: block; margin-bottom: 8px; color: #515d6b; font-size: 12px; font-weight: 700; line-height: 1.35; transition: color .16s ease; }
 .field:focus-within > span { color: #80672f; }
+.field.has-error > span { color: #923e36; }
 .field:has(> .sj-input:required) > span::after { content: '*'; margin-left: 4px; color: #a45748; }
 .field small { display: block; margin-top: 7px; color: #858b91; font-size: 11px; line-height: 1.45; }
+.field small.field-error { color: #923e36; }
 .sj-input { display: block; width: 100%; min-width: 0; min-height: 46px; padding: 10px 13px; border: 1px solid #d7cfc1; border-radius: 8px; outline: 0; background-color: #fffefa; color: #2f3d50; box-shadow: 0 1px 2px rgba(39,54,77,.025); font-family: var(--app-font-sans); font-size: 14px; line-height: 1.4; transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease; }
 .sj-input::placeholder { color: #a2a39f; opacity: 1; }
 .sj-input:hover:not(:disabled) { border-color: #bdb19e; }
 .sj-input:focus { border-color: #bd9851; outline: 0; background-color: #fff; box-shadow: 0 0 0 3px rgba(213,173,90,.2); }
 .sj-input:user-invalid { border-color: #c4776d; }
 .sj-input:user-invalid:focus { box-shadow: 0 0 0 3px rgba(172,85,73,.14); }
+.sj-input[aria-invalid='true'] { border-color: #c4776d; background-color: #fffaf9; }
+.sj-input[aria-invalid='true']:focus { box-shadow: 0 0 0 3px rgba(172,85,73,.14); }
 .sj-input:disabled { cursor: not-allowed; background: #f1eee8; color: #8c8d8b; }
 select.sj-input { appearance: none; padding-right: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237b8491' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; background-size: 16px 16px; }
 textarea.sj-input { min-height: 112px; height: auto; padding: 12px 13px; resize: vertical; }
