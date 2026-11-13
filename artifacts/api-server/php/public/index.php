@@ -8,8 +8,10 @@ set_exception_handler(static function (Throwable $exception): never {
     json_out(['error'=>'Erro interno do servidor'], 500);
 });
 $path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH) ?: '/';
-$path=preg_replace('#^/api#','',$path); $method=$_SERVER['REQUEST_METHOD']; $id=null;
-if (preg_match('#^/(clients|processes|tasks|deadlines|appointments)/(\d+)$#',$path,$m)) {$resource=$m[1];$id=(int)$m[2];}
+$path=preg_replace('#^/api#','',$path); $method=$_SERVER['REQUEST_METHOD']; $id=null; $clientSection=null; $recordType=null;
+if (preg_match('#^/clients/(\d+)/(representatives|interactions|financial|notes)$#',$path,$m)) {$resource='client_section';$id=(int)$m[1];$clientSection=$m[2];}
+elseif (preg_match('#^/client-records/(representatives|interactions|financial|notes)/(\d+)$#',$path,$m)) {$resource='client_record';$recordType=$m[1];$id=(int)$m[2];}
+elseif (preg_match('#^/(clients|processes|tasks|deadlines|appointments)/(\d+)$#',$path,$m)) {$resource=$m[1];$id=(int)$m[2];}
 else {$resource=trim($path,'/');}
 if ($resource==='healthz' && $method==='GET') json_out(['status'=>'ok']);
 if ($resource==='auth/login' && $method==='POST') {
@@ -39,7 +41,13 @@ if (in_array($resource,['clients','processes','tasks','deadlines','appointments'
  $enums=['status'=>['active','inactive','pre_registration','analysis','suspended','awaiting_decision','sentence','appeal','agreement','archived','closed','todo','in_progress','waiting','done','cancelled','pending','overdue','scheduled','completed'],'priority'=>['low','normal','high','urgent']];
  if ($method==='GET' && $id!==null && $resource==='clients') {
    $r=q("SELECT x.*,COALESCE(pc.processes_count,0) processes_count FROM clients x LEFT JOIN (SELECT client_id,COUNT(*) processes_count FROM processes WHERE status<>'archived' GROUP BY client_id) pc ON pc.client_id=x.id WHERE x.id=?",[$id])->fetch();
-   if(!$r) fail('Cliente não encontrado',404); $r=rowmap($r); $r['processes']=array_map('rowmap',q("SELECT p.*,c.name client_name,(SELECT COUNT(*) FROM deadlines d WHERE d.process_id=p.id) deadlines_count FROM processes p JOIN clients c ON c.id=p.client_id WHERE p.client_id=? ORDER BY p.created_at DESC",[$id])->fetchAll()); $r['tasks']=array_map('rowmap',q("SELECT t.*,c.name client_name,p.case_number process_number FROM tasks t LEFT JOIN clients c ON c.id=t.client_id LEFT JOIN processes p ON p.id=t.process_id WHERE t.client_id=?",[$id])->fetchAll()); $r['deadlines']=array_map('rowmap',q("SELECT d.*,c.name client_name,p.case_number process_number FROM deadlines d LEFT JOIN clients c ON c.id=d.client_id LEFT JOIN processes p ON p.id=d.process_id WHERE d.client_id=?",[$id])->fetchAll()); json_out($r);
+   if(!$r) fail('Cliente não encontrado',404); $r=rowmap($r); $r['processes']=array_map('rowmap',q("SELECT p.*,c.name client_name,(SELECT COUNT(*) FROM deadlines d WHERE d.process_id=p.id) deadlines_count FROM processes p JOIN clients c ON c.id=p.client_id WHERE p.client_id=? ORDER BY p.created_at DESC",[$id])->fetchAll()); $r['tasks']=array_map('rowmap',q("SELECT t.*,c.name client_name,p.case_number process_number FROM tasks t LEFT JOIN clients c ON c.id=t.client_id LEFT JOIN processes p ON p.id=t.process_id WHERE t.client_id=?",[$id])->fetchAll()); $r['deadlines']=array_map('rowmap',q("SELECT d.*,c.name client_name,p.case_number process_number FROM deadlines d LEFT JOIN clients c ON c.id=d.client_id LEFT JOIN processes p ON p.id=t.process_id WHERE d.client_id=?",[$id])->fetchAll());
+   foreach(['representatives'=>'client_representatives','interactions'=>'client_interactions','financial'=>'client_financial_entries','notes'=>'client_internal_notes'] as $key=>$table){
+     $order=$key==='representatives'?'name ASC':'created_at DESC';
+     if($key==='interactions')$order='occurred_at DESC, id DESC';
+     $r[$key]=array_map('rowmap',q("SELECT * FROM $table WHERE client_id=? ORDER BY $order",[$id])->fetchAll());
+   }
+   json_out($r);
  }
  if ($method==='GET' && $id!==null && $resource==='processes') {
    $r=q("SELECT p.*,c.name client_name,u.name responsible_name,(SELECT COUNT(*) FROM deadlines d WHERE d.process_id=p.id) deadlines_count,(SELECT MIN(due_date) FROM deadlines d WHERE d.process_id=p.id AND d.status NOT IN ('done','cancelled')) next_deadline FROM processes p JOIN clients c ON c.id=p.client_id LEFT JOIN users u ON u.id=p.responsible_user_id WHERE p.id=?",[$id])->fetch();

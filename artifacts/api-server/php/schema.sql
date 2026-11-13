@@ -11,3 +11,56 @@ CREATE TABLE IF NOT EXISTS processes (id INT AUTO_INCREMENT PRIMARY KEY,case_num
 CREATE TABLE IF NOT EXISTS tasks (id INT AUTO_INCREMENT PRIMARY KEY,title VARCHAR(180) NOT NULL,description TEXT,status ENUM('todo','in_progress','waiting','done','cancelled') NOT NULL DEFAULT 'todo',priority ENUM('low','normal','high','urgent') NOT NULL DEFAULT 'normal',due_date DATE,client_id INT,process_id INT,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(client_id) REFERENCES clients(id),FOREIGN KEY(process_id) REFERENCES processes(id));
 CREATE TABLE IF NOT EXISTS deadlines (id INT AUTO_INCREMENT PRIMARY KEY,description VARCHAR(180) NOT NULL,due_date DATE NOT NULL,status ENUM('pending','in_progress','done','overdue','cancelled') NOT NULL DEFAULT 'pending',priority ENUM('low','normal','high','urgent') NOT NULL DEFAULT 'normal',client_id INT,process_id INT,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(client_id) REFERENCES clients(id),FOREIGN KEY(process_id) REFERENCES processes(id));
 CREATE TABLE IF NOT EXISTS appointments (id INT AUTO_INCREMENT PRIMARY KEY,title VARCHAR(180) NOT NULL,kind ENUM('meeting','hearing','consultation','return','appointment','task','internal_event') NOT NULL,starts_at DATETIME NOT NULL,location VARCHAR(180),online_url VARCHAR(500),status ENUM('scheduled','completed','cancelled') NOT NULL DEFAULT 'scheduled',client_id INT,process_id INT,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(client_id) REFERENCES clients(id),FOREIGN KEY(process_id) REFERENCES processes(id));
+CREATE TABLE IF NOT EXISTS client_representatives (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  client_id INT NOT NULL,
+  name VARCHAR(180) NOT NULL,
+  document VARCHAR(20),
+  role VARCHAR(100),
+  email VARCHAR(190),
+  phone VARCHAR(40),
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX(client_id),
+  FOREIGN KEY(client_id) REFERENCES clients(id)
+);
+CREATE TABLE IF NOT EXISTS client_interactions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  client_id INT NOT NULL,
+  interaction_type ENUM('service','meeting','conversation','phone','email','other') NOT NULL DEFAULT 'service',
+  title VARCHAR(180) NOT NULL,
+  occurred_at DATETIME NOT NULL,
+  summary TEXT,
+  next_step VARCHAR(255),
+  created_by INT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX(client_id, occurred_at),
+  FOREIGN KEY(client_id) REFERENCES clients(id),
+  FOREIGN KEY(created_by) REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS client_financial_entries (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  client_id INT NOT NULL,
+  entry_type ENUM('charge','payment','refund') NOT NULL,
+  description VARCHAR(180) NOT NULL,
+  amount DECIMAL(14,2) NOT NULL,
+  status ENUM('open','paid','cancelled') NOT NULL DEFAULT 'open',
+  due_date DATE,
+  paid_at DATE,
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX(client_id, created_at),
+  FOREIGN KEY(client_id) REFERENCES clients(id)
+);
+CREATE TABLE IF NOT EXISTS client_internal_notes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  client_id INT NOT NULL,
+  content TEXT NOT NULL,
+  created_by INT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX(client_id, created_at),
+  FOREIGN KEY(client_id) REFERENCES clients(id),
+  FOREIGN KEY(created_by) REFERENCES users(id)
+);

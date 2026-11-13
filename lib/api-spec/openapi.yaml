@@ -12,6 +12,8 @@ tags:
   - name: auth
   - name: dashboard
   - name: clients
+  - name: client-records
+  - name: storage
   - name: processes
   - name: tasks
   - name: deadlines
@@ -29,66 +31,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
-  /auth/me:
+  /auth/user:
     get:
-      operationId: getCurrentUser
+      operationId: getCurrentAuthUser
       tags: [auth]
-      summary: Retorna a sessão autenticada
+      summary: Retorna a identidade autenticada
       responses:
         "200":
-          description: Usuário autenticado
+          description: Estado de autenticação atual
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/User"
-        "401":
-          description: Sessão ausente ou expirada
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-  /auth/login:
-    post:
-      operationId: login
+                $ref: "#/components/schemas/AuthUserEnvelope"
+  /login:
+    get:
+      operationId: beginBrowserLogin
       tags: [auth]
-      summary: Inicia uma sessão
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LoginInput"
+      summary: Inicia o acesso pelo provedor de identidade
       responses:
-        "200":
-          description: Sessão iniciada
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/User"
-        "401":
-          description: Credenciais inválidas
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-        "429":
-          description: Muitas tentativas de login
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-  /auth/logout:
-    post:
-      operationId: logout
+        "302":
+          description: Redireciona para o login seguro
+  /callback:
+    get:
+      operationId: handleBrowserLoginCallback
       tags: [auth]
-      summary: Encerra a sessão
+      summary: Conclui o retorno do provedor de identidade
       responses:
-        "200":
-          description: Sessão encerrada
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SuccessMessage"
+        "302":
+          description: Redireciona para o aplicativo após autenticar
+  /logout:
+    get:
+      operationId: logoutBrowserSession
+      tags: [auth]
+      summary: Encerra a sessão autenticada
+      responses:
+        "302":
+          description: Encerra a sessão e redireciona
   /dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -202,6 +180,229 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessMessage"
+  /clients/{id}/representatives:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: listClientRepresentatives
+      tags: [client-records]
+      summary: Lista representantes legais do cliente
+      responses:
+        "200":
+          description: Representantes encontrados
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ClientRepresentative" }
+    post:
+      operationId: createClientRepresentative
+      tags: [client-records]
+      summary: Cadastra representante legal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientRepresentativeInput" }
+      responses:
+        "201":
+          description: Representante cadastrado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientRepresentative" }
+  /clients/{id}/interactions:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: listClientInteractions
+      tags: [client-records]
+      summary: Lista atendimentos, reuniões e conversas
+      responses:
+        "200":
+          description: Histórico encontrado
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ClientInteraction" }
+    post:
+      operationId: createClientInteraction
+      tags: [client-records]
+      summary: Registra atendimento ou conversa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientInteractionInput" }
+      responses:
+        "201":
+          description: Registro criado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientInteraction" }
+  /clients/{id}/financial:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: listClientFinancialEntries
+      tags: [client-records]
+      summary: Lista lançamentos financeiros do cliente
+      responses:
+        "200":
+          description: Histórico financeiro encontrado
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ClientFinancialEntry" }
+    post:
+      operationId: createClientFinancialEntry
+      tags: [client-records]
+      summary: Registra cobrança, pagamento ou estorno
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientFinancialEntryInput" }
+      responses:
+        "201":
+          description: Lançamento criado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientFinancialEntry" }
+  /clients/{id}/notes:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: listClientInternalNotes
+      tags: [client-records]
+      summary: Lista observações internas
+      responses:
+        "200":
+          description: Observações encontradas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ClientInternalNote" }
+    post:
+      operationId: createClientInternalNote
+      tags: [client-records]
+      summary: Adiciona observação interna
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientInternalNoteInput" }
+      responses:
+        "201":
+          description: Observação adicionada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientInternalNote" }
+  /clients/{id}/documents:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: listClientDocuments
+      tags: [client-records]
+      summary: Lista documentos privados do cliente
+      responses:
+        "200":
+          description: Documentos encontrados
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ClientDocument" }
+  /client-records/{recordType}/{id}:
+    parameters:
+      - name: recordType
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [representatives, interactions, financial, notes, documents]
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      operationId: updateClientRecord
+      tags: [client-records]
+      summary: Atualiza um registro da ficha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientRecordInput" }
+      responses:
+        "200":
+          description: Registro atualizado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientRecord" }
+    delete:
+      operationId: deleteClientRecord
+      tags: [client-records]
+      summary: Remove um registro da ficha
+      responses:
+        "200":
+          description: Registro removido
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SuccessMessage" }
+  /storage/uploads/request-url:
+    post:
+      operationId: requestUploadUrl
+      tags: [storage]
+      summary: Solicita envio privado de documento de cliente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UploadUrlRequest" }
+      responses:
+        "200":
+          description: Endereço temporário de envio e registro pendente
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadUrlResponse" }
+  /clients/{id}/documents/{documentId}/complete:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      operationId: completeClientDocumentUpload
+      tags: [storage]
+      summary: Confirma e libera um documento enviado
+      responses:
+        "200":
+          description: Documento enviado e validado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClientDocument" }
+  /storage/objects/{objectPath}:
+    get:
+      operationId: getStorageObject
+      tags: [storage]
+      summary: Baixa documento privado após verificar a sessão
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Arquivo privado
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
   /processes:
     get:
       operationId: listProcesses
