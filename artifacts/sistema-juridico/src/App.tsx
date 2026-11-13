@@ -8,7 +8,7 @@ import {
   Pencil, Plus, Search, ShieldCheck, Trash2, UserRound, UsersRound, X, AlertTriangle
 } from 'lucide-react';
 import {
-  getHealthCheckQueryKey, useHealthCheck, getGetCurrentUserQueryKey, useGetCurrentUser,
+  getHealthCheckQueryKey, useHealthCheck, getCurrentUser, getGetCurrentUserQueryKey, useGetCurrentUser,
   useLogin, useLogout, getGetDashboardSummaryQueryKey, useGetDashboardSummary,
   getListClientsQueryKey, useListClients, useCreateClient, getGetClientQueryKey, useGetClient,
   useUpdateClient, useDeleteClient, getListProcessesQueryKey, useListProcesses, useCreateProcess,
@@ -146,8 +146,10 @@ function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const submit = (e: FormEvent) => { e.preventDefault(); setError(''); login.mutate({ data: { email, password } }, { onSuccess: (user) => { qc.setQueryData(getGetCurrentUserQueryKey(), user); setLocation('/'); }, onError: () => setError('E-mail ou senha não conferem. Tente novamente.') }); };
-  return <div className="login-page"><div className="login-aside"><div className="brand login-brand"><div className="brand-seal"><ShieldCheck size={19} /></div><div><strong>Âncora</strong><small>gestão jurídica</small></div></div><div className="login-quote"><span>Uma boa prática começa<br />com o próximo passo claro.</span><small>Workspace operacional para equipes jurídicas brasileiras.</small></div><div className="login-aside-footer"><span>ÂNCORA / 2025</span><span>LGPD • PRIVADO</span></div></div><div className="login-form-wrap"><div className="login-form-card"><div className="eyebrow">Acesso do escritório</div><h1>Bom dia.</h1><p>Entre para encontrar o fio da sua operação.</p><form onSubmit={submit}><Field label="E-mail"><TextInput value={email} onChange={setEmail} type="email" placeholder="voce@escritorio.com.br" autoComplete="username" required testId="input-email" /></Field><Field label="Senha"><TextInput value={password} onChange={setPassword} type="password" placeholder="Mínimo de 8 caracteres" autoComplete="current-password" required testId="input-password" /></Field>{error && <div className="form-error" role="alert" data-testid="status-login-error">{error}</div>}<button className="btn btn-primary btn-lg w-100 mt-2" disabled={login.isPending} data-testid="button-submit-login">{login.isPending ? 'Autenticando…' : 'Entrar no workspace'}<ArrowRight size={17} /></button></form><div className="login-help"><span>Ambiente restrito</span><span className="secure-dot" />Sessão segura</div></div></div></div>;
+  const [verifyingSession, setVerifyingSession] = useState(false);
+  const submit = (e: FormEvent) => { e.preventDefault(); setError(''); login.mutate({ data: { email, password } }, { onSuccess: async () => { setVerifyingSession(true); try { const user = await getCurrentUser(); qc.setQueryData(getGetCurrentUserQueryKey(), user); setLocation('/'); } catch (sessionError) { const message = errorStatus(sessionError) === 401 ? 'O login foi aceito, mas a sessão não foi mantida. Atualize a página e tente novamente.' : 'Não foi possível confirmar a sessão. Verifique sua conexão e tente novamente.'; setError(message); } finally { setVerifyingSession(false); } }, onError: () => setError('E-mail ou senha não conferem. Tente novamente.') }); };
+  const submitting = login.isPending || verifyingSession;
+  return <div className="login-page"><div className="login-aside"><div className="brand login-brand"><div className="brand-seal"><ShieldCheck size={19} /></div><div><strong>Âncora</strong><small>gestão jurídica</small></div></div><div className="login-quote"><span>Uma boa prática começa<br />com o próximo passo claro.</span><small>Workspace operacional para equipes jurídicas brasileiras.</small></div><div className="login-aside-footer"><span>ÂNCORA / 2025</span><span>LGPD • PRIVADO</span></div></div><div className="login-form-wrap"><div className="login-form-card"><div className="eyebrow">Acesso do escritório</div><h1>Bom dia.</h1><p>Entre para encontrar o fio da sua operação.</p><form onSubmit={submit}><Field label="E-mail"><TextInput value={email} onChange={setEmail} type="email" placeholder="voce@escritorio.com.br" autoComplete="username" required testId="input-email" /></Field><Field label="Senha"><TextInput value={password} onChange={setPassword} type="password" placeholder="Mínimo de 8 caracteres" autoComplete="current-password" required testId="input-password" /></Field>{error && <div className="form-error" role="alert" data-testid="status-login-error">{error}</div>}<button className="btn btn-primary btn-lg w-100 mt-2" disabled={submitting} data-testid="button-submit-login">{submitting ? 'Autenticando…' : 'Entrar no workspace'}<ArrowRight size={17} /></button></form><div className="login-help"><span>Ambiente restrito</span><span className="secure-dot" />Sessão segura</div></div></div></div>;
 }
 
 function AuthGate() {
@@ -161,7 +163,10 @@ function AuthGate() {
 }
 
 function Dashboard() {
+  const qc = useQueryClient();
+  const [, setLocation] = useLocation();
   const summary = useGetDashboardSummary({ query: { queryKey: getGetDashboardSummaryQueryKey() } });
+  useEffect(() => { if (errorStatus(summary.error) === 401) { qc.clear(); setLocation('/login'); } }, [summary.error, qc, setLocation]);
   if (summary.isLoading) return <div className="content-pad"><PageHeader eyebrow="Visão geral" title="Bom dia" detail="Preparando a sua agenda de trabalho." /><LoadingRows count={5} /></div>;
   if (summary.error || !summary.data) return <div className="content-pad"><ErrorState onRetry={() => summary.refetch()} /></div>;
   const s = summary.data;
