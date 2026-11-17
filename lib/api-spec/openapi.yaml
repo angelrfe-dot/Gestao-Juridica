@@ -403,6 +403,19 @@ paths:
           content:
             application/octet-stream:
               schema: { type: string, format: binary }
+  /storage/client-documents/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getClientDocumentFile
+      tags: [storage]
+      summary: Baixa documento da ficha com sessão autenticada
+      responses:
+        "200":
+          description: Arquivo privado
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
   /processes:
     get:
       operationId: listProcesses
@@ -721,6 +734,18 @@ components:
       required: true
       schema:
         type: integer
+    AuthorizationSessionHeader:
+      name: Authorization
+      in: header
+      required: false
+      schema:
+        type: string
+    SessionCookie:
+      name: sid
+      in: cookie
+      required: false
+      schema:
+        type: string
   schemas:
     HealthStatus:
       type: object
@@ -741,6 +766,23 @@ components:
         message:
           type: string
       required: [message]
+    AuthUser:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: ["string", "null"], format: email }
+        firstName: { type: ["string", "null"] }
+        lastName: { type: ["string", "null"] }
+        profileImageUrl: { type: ["string", "null"], format: uri }
+      required: [id, email, firstName, lastName, profileImageUrl]
+    AuthUserEnvelope:
+      type: object
+      properties:
+        user:
+          oneOf:
+            - $ref: "#/components/schemas/AuthUser"
+            - type: "null"
+      required: [user]
     User:
       type: object
       properties:
@@ -815,6 +857,21 @@ components:
             complement: { type: ["string", "null"] }
             district: { type: ["string", "null"] }
             notes: { type: ["string", "null"] }
+            representatives:
+              type: array
+              items: { $ref: "#/components/schemas/ClientRepresentative" }
+            interactions:
+              type: array
+              items: { $ref: "#/components/schemas/ClientInteraction" }
+            financial:
+              type: array
+              items: { $ref: "#/components/schemas/ClientFinancialEntry" }
+            notes_history:
+              type: array
+              items: { $ref: "#/components/schemas/ClientInternalNote" }
+            documents:
+              type: array
+              items: { $ref: "#/components/schemas/ClientDocument" }
             processes:
               type: array
               items: { $ref: "#/components/schemas/Process" }
@@ -847,6 +904,155 @@ components:
         notes: { type: ["string", "null"], maxLength: 4000 }
         status: { type: string, enum: [active, inactive] }
       required: [person_type, name]
+    ClientRepresentative:
+      type: object
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        name: { type: string }
+        document: { type: ["string", "null"] }
+        role: { type: ["string", "null"] }
+        email: { type: ["string", "null"] }
+        phone: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+        created_at: { type: string, format: date-time }
+      required: [id, client_id, name, created_at]
+    ClientRepresentativeInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 180 }
+        document: { type: ["string", "null"], maxLength: 20 }
+        role: { type: ["string", "null"], maxLength: 100 }
+        email: { type: ["string", "null"], format: email }
+        phone: { type: ["string", "null"], maxLength: 40 }
+        notes: { type: ["string", "null"], maxLength: 4000 }
+      required: [name]
+    ClientInteraction:
+      type: object
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        interaction_type: { type: string, enum: [service, meeting, conversation, phone, email, other] }
+        title: { type: string }
+        occurred_at: { type: string, format: date-time }
+        summary: { type: ["string", "null"] }
+        next_step: { type: ["string", "null"] }
+        created_at: { type: string, format: date-time }
+      required: [id, client_id, interaction_type, title, occurred_at, created_at]
+    ClientInteractionInput:
+      type: object
+      properties:
+        interaction_type: { type: string, enum: [service, meeting, conversation, phone, email, other] }
+        title: { type: string, minLength: 2, maxLength: 180 }
+        occurred_at: { type: string, format: date-time }
+        summary: { type: ["string", "null"], maxLength: 4000 }
+        next_step: { type: ["string", "null"], maxLength: 255 }
+      required: [interaction_type, title, occurred_at]
+    ClientFinancialEntry:
+      type: object
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        entry_type: { type: string, enum: [charge, payment, refund] }
+        description: { type: string }
+        amount: { type: number, minimum: 0 }
+        status: { type: string, enum: [open, paid, cancelled] }
+        due_date: { type: ["string", "null"], format: date }
+        paid_at: { type: ["string", "null"], format: date }
+        notes: { type: ["string", "null"] }
+        created_at: { type: string, format: date-time }
+      required: [id, client_id, entry_type, description, amount, status, created_at]
+    ClientFinancialEntryInput:
+      type: object
+      properties:
+        entry_type: { type: string, enum: [charge, payment, refund] }
+        description: { type: string, minLength: 2, maxLength: 180 }
+        amount: { type: number, exclusiveMinimum: 0 }
+        status: { type: string, enum: [open, paid, cancelled] }
+        due_date: { type: ["string", "null"], format: date }
+        paid_at: { type: ["string", "null"], format: date }
+        notes: { type: ["string", "null"], maxLength: 4000 }
+      required: [entry_type, description, amount]
+    ClientInternalNote:
+      type: object
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        content: { type: string }
+        created_at: { type: string, format: date-time }
+      required: [id, client_id, content, created_at]
+    ClientInternalNoteInput:
+      type: object
+      properties:
+        content: { type: string, minLength: 2, maxLength: 4000 }
+      required: [content]
+    ClientDocument:
+      type: object
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        document_type: { type: string, enum: [personal, contract, power_of_attorney, other] }
+        title: { type: string }
+        original_name: { type: string }
+        content_type: { type: string }
+        size_bytes: { type: integer }
+        download_url: { type: string }
+        notes: { type: ["string", "null"] }
+        created_at: { type: string, format: date-time }
+      required: [id, client_id, document_type, title, original_name, content_type, size_bytes, download_url, created_at]
+    ClientRecordInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 180 }
+        document: { type: ["string", "null"], maxLength: 20 }
+        role: { type: ["string", "null"], maxLength: 100 }
+        email: { type: ["string", "null"], format: email }
+        phone: { type: ["string", "null"], maxLength: 40 }
+        interaction_type: { type: string, enum: [service, meeting, conversation, phone, email, other] }
+        title: { type: string, maxLength: 180 }
+        occurred_at: { type: string, format: date-time }
+        summary: { type: ["string", "null"] }
+        next_step: { type: ["string", "null"], maxLength: 255 }
+        entry_type: { type: string, enum: [charge, payment, refund] }
+        description: { type: string, maxLength: 180 }
+        amount: { type: number, exclusiveMinimum: 0 }
+        status: { type: string, enum: [open, paid, cancelled] }
+        due_date: { type: ["string", "null"], format: date }
+        paid_at: { type: ["string", "null"], format: date }
+        notes: { type: ["string", "null"] }
+        content: { type: string, maxLength: 4000 }
+        document_type: { type: string, enum: [personal, contract, power_of_attorney, other] }
+      additionalProperties: false
+    ClientRecord:
+      type: object
+      properties:
+        id: { type: integer }
+        client_id: { type: integer }
+        name: { type: ["string", "null"] }
+        title: { type: ["string", "null"] }
+        description: { type: ["string", "null"] }
+        content: { type: ["string", "null"] }
+        amount: { type: ["number", "null"] }
+        status: { type: ["string", "null"] }
+        created_at: { type: string, format: date-time }
+    UploadUrlRequest:
+      type: object
+      properties:
+        client_id: { type: integer }
+        title: { type: string, minLength: 2, maxLength: 180 }
+        document_type: { type: string, enum: [personal, contract, power_of_attorney, other] }
+        name: { type: string, minLength: 1, maxLength: 255 }
+        size: { type: integer, minimum: 1, maximum: 26214400 }
+        contentType: { type: string, minLength: 1 }
+        notes: { type: ["string", "null"], maxLength: 4000 }
+      required: [client_id, title, document_type, name, size, contentType]
+    UploadUrlResponse:
+      type: object
+      properties:
+        uploadURL: { type: string, format: uri }
+        objectPath: { type: string }
+        documentId: { type: integer }
+      required: [uploadURL, objectPath, documentId]
     Process:
       type: object
       properties:

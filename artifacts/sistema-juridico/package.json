@@ -49,6 +49,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@workspace/api-client-react": "workspace:*",
+    "@workspace/replit-auth-web": "workspace:*",
     "@types/jquery": "^3.5.32",
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.8",

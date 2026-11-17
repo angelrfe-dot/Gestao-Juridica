@@ -23,9 +23,21 @@ import type {
   ApiError,
   Appointment,
   AppointmentInput,
+  AuthUserEnvelope,
   Client,
   ClientDetail,
+  ClientDocument,
+  ClientFinancialEntry,
+  ClientFinancialEntryInput,
   ClientInput,
+  ClientInteraction,
+  ClientInteractionInput,
+  ClientInternalNote,
+  ClientInternalNoteInput,
+  ClientRecord,
+  ClientRecordInput,
+  ClientRepresentative,
+  ClientRepresentativeInput,
   DashboardSummary,
   Deadline,
   DeadlineInput,
@@ -35,14 +47,14 @@ import type {
   ListDeadlinesParams,
   ListProcessesParams,
   ListTasksParams,
-  LoginInput,
   Process,
   ProcessDetail,
   ProcessInput,
   SuccessMessage,
   Task,
   TaskInput,
-  User
+  UploadUrlRequest,
+  UploadUrlResponse
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -149,20 +161,20 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 
 
 
-export const getGetCurrentUserUrl = () => {
+export const getGetCurrentAuthUserUrl = () => {
 
 
 
 
-  return `/api/auth/me`
+  return `/api/auth/user`
 }
 
 /**
- * @summary Retorna a sessão autenticada
+ * @summary Retorna a identidade autenticada
  */
-export const getCurrentUser = async ( options?: Parameters<typeof customFetch>[1]): Promise<User> => {
+export const getCurrentAuthUser = async ( options?: Parameters<typeof customFetch>[1]): Promise<AuthUserEnvelope> => {
 
-  return customFetch<User>(getGetCurrentUserUrl(),
+  return customFetch<AuthUserEnvelope>(getGetCurrentAuthUserUrl(),
   {
     ...options,
     method: 'GET'
@@ -175,45 +187,45 @@ export const getCurrentUser = async ( options?: Parameters<typeof customFetch>[1
 
 
 
-export const getGetCurrentUserQueryKey = () => {
+export const getGetCurrentAuthUserQueryKey = () => {
     return [
-    `/api/auth/me`
+    `/api/auth/user`
     ] as const;
     }
 
 
-export const getGetCurrentUserQueryOptions = <TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = ErrorType<ApiError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetCurrentAuthUserQueryOptions = <TData = Awaited<ReturnType<typeof getCurrentAuthUser>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCurrentAuthUser>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetCurrentUserQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetCurrentAuthUserQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCurrentUser>>> = ({ signal }) => getCurrentUser({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCurrentAuthUser>>> = ({ signal }) => getCurrentAuthUser({ signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCurrentAuthUser>>, TError, TData> & { queryKey: QueryKey }
 }
 
-export type GetCurrentUserQueryResult = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>
-export type GetCurrentUserQueryError = ErrorType<ApiError>
+export type GetCurrentAuthUserQueryResult = NonNullable<Awaited<ReturnType<typeof getCurrentAuthUser>>>
+export type GetCurrentAuthUserQueryError = ErrorType<unknown>
 
 
 /**
- * @summary Retorna a sessão autenticada
+ * @summary Retorna a identidade autenticada
  */
 
-export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = ErrorType<ApiError>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export function useGetCurrentAuthUser<TData = Awaited<ReturnType<typeof getCurrentAuthUser>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCurrentAuthUser>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetCurrentUserQueryOptions(options)
+  const queryOptions = getGetCurrentAuthUserQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -226,111 +238,23 @@ export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUs
 
 
 
-export const getLoginUrl = () => {
+export const getBeginBrowserLoginUrl = () => {
 
 
 
 
-  return `/api/auth/login`
+  return `/api/login`
 }
 
 /**
- * @summary Inicia uma sessão
+ * @summary Inicia o acesso pelo provedor de identidade
  */
-export const login = async (loginInput: LoginInput, options?: Parameters<typeof customFetch>[1]): Promise<User> => {
+export const beginBrowserLogin = async ( options?: Parameters<typeof customFetch>[1]): Promise<unknown> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<User>(getLoginUrl(),
+  return customFetch<unknown>(getBeginBrowserLoginUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(loginInput)
-  }
-);}
-
-
-
-
-
-export const getLoginMutationKey = () => ['login'] as const;
-
-export const getLoginMutationOptions = <TError = ErrorType<ApiError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext> => {
-
-const mutationKey = getLoginMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof login>>, LoginMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  login(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type LoginMutationResult = NonNullable<Awaited<ReturnType<typeof login>>>
-    export type LoginMutationBody = BodyType<LoginInput>
-    export type LoginMutationError = ErrorType<ApiError>
-    export type LoginMutationVariables = {data: BodyType<LoginInput>}
-
-    /**
- * @summary Inicia uma sessão
- */
-export const useLogin = <TError = ErrorType<ApiError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof login>>,
-        TError,
-        LoginMutationVariables,
-        TContext
-      > => {
-      return useMutation(getLoginMutationOptions(options));
-    }
-
-export const getLogoutUrl = () => {
-
-
-
-
-  return `/api/auth/logout`
-}
-
-/**
- * @summary Encerra a sessão
- */
-export const logout = async ( options?: Parameters<typeof customFetch>[1]): Promise<SuccessMessage> => {
-
-  return customFetch<SuccessMessage>(getLogoutUrl(),
-  {
-    ...options,
-    method: 'POST'
+    method: 'GET'
 
 
   }
@@ -340,53 +264,210 @@ export const logout = async ( options?: Parameters<typeof customFetch>[1]): Prom
 
 
 
-export const getLogoutMutationKey = () => ['logout'] as const;
-
-export const getLogoutMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,void, TContext> => {
-
-const mutationKey = getLogoutMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logout>>, void> = () => {
-
-
-          return  logout(requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type LogoutMutationResult = NonNullable<Awaited<ReturnType<typeof logout>>>
-
-    export type LogoutMutationError = ErrorType<unknown>
-
-
-    /**
- * @summary Encerra a sessão
- */
-export const useLogout = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof logout>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(getLogoutMutationOptions(options));
+export const getBeginBrowserLoginQueryKey = () => {
+    return [
+    `/api/login`
+    ] as const;
     }
+
+
+export const getBeginBrowserLoginQueryOptions = <TData = Awaited<ReturnType<typeof beginBrowserLogin>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof beginBrowserLogin>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBeginBrowserLoginQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof beginBrowserLogin>>> = ({ signal }) => beginBrowserLogin({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof beginBrowserLogin>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type BeginBrowserLoginQueryResult = NonNullable<Awaited<ReturnType<typeof beginBrowserLogin>>>
+export type BeginBrowserLoginQueryError = ErrorType<void>
+
+
+/**
+ * @summary Inicia o acesso pelo provedor de identidade
+ */
+
+export function useBeginBrowserLogin<TData = Awaited<ReturnType<typeof beginBrowserLogin>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof beginBrowserLogin>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getBeginBrowserLoginQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getHandleBrowserLoginCallbackUrl = () => {
+
+
+
+
+  return `/api/callback`
+}
+
+/**
+ * @summary Conclui o retorno do provedor de identidade
+ */
+export const handleBrowserLoginCallback = async ( options?: Parameters<typeof customFetch>[1]): Promise<unknown> => {
+
+  return customFetch<unknown>(getHandleBrowserLoginCallbackUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getHandleBrowserLoginCallbackQueryKey = () => {
+    return [
+    `/api/callback`
+    ] as const;
+    }
+
+
+export const getHandleBrowserLoginCallbackQueryOptions = <TData = Awaited<ReturnType<typeof handleBrowserLoginCallback>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof handleBrowserLoginCallback>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getHandleBrowserLoginCallbackQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof handleBrowserLoginCallback>>> = ({ signal }) => handleBrowserLoginCallback({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof handleBrowserLoginCallback>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type HandleBrowserLoginCallbackQueryResult = NonNullable<Awaited<ReturnType<typeof handleBrowserLoginCallback>>>
+export type HandleBrowserLoginCallbackQueryError = ErrorType<void>
+
+
+/**
+ * @summary Conclui o retorno do provedor de identidade
+ */
+
+export function useHandleBrowserLoginCallback<TData = Awaited<ReturnType<typeof handleBrowserLoginCallback>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof handleBrowserLoginCallback>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getHandleBrowserLoginCallbackQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getLogoutBrowserSessionUrl = () => {
+
+
+
+
+  return `/api/logout`
+}
+
+/**
+ * @summary Encerra a sessão autenticada
+ */
+export const logoutBrowserSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<unknown> => {
+
+  return customFetch<unknown>(getLogoutBrowserSessionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLogoutBrowserSessionQueryKey = () => {
+    return [
+    `/api/logout`
+    ] as const;
+    }
+
+
+export const getLogoutBrowserSessionQueryOptions = <TData = Awaited<ReturnType<typeof logoutBrowserSession>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof logoutBrowserSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLogoutBrowserSessionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof logoutBrowserSession>>> = ({ signal }) => logoutBrowserSession({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof logoutBrowserSession>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type LogoutBrowserSessionQueryResult = NonNullable<Awaited<ReturnType<typeof logoutBrowserSession>>>
+export type LogoutBrowserSessionQueryError = ErrorType<void>
+
+
+/**
+ * @summary Encerra a sessão autenticada
+ */
+
+export function useLogoutBrowserSession<TData = Awaited<ReturnType<typeof logoutBrowserSession>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof logoutBrowserSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getLogoutBrowserSessionQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetDashboardSummaryUrl = () => {
 
@@ -876,6 +957,1232 @@ export const useDeleteClient = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getDeleteClientMutationOptions(options));
     }
+
+export const getListClientRepresentativesUrl = (id: number,) => {
+
+
+
+
+  return `/api/clients/${id}/representatives`
+}
+
+/**
+ * @summary Lista representantes legais do cliente
+ */
+export const listClientRepresentatives = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<ClientRepresentative[]> => {
+
+  return customFetch<ClientRepresentative[]>(getListClientRepresentativesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListClientRepresentativesQueryKey = (id: number,) => {
+    return [
+    `/api/clients/${id}/representatives`
+    ] as const;
+    }
+
+
+export const getListClientRepresentativesQueryOptions = <TData = Awaited<ReturnType<typeof listClientRepresentatives>>, TError = ErrorType<unknown>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientRepresentatives>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListClientRepresentativesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listClientRepresentatives>>> = ({ signal }) => listClientRepresentatives(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClientRepresentatives>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListClientRepresentativesQueryResult = NonNullable<Awaited<ReturnType<typeof listClientRepresentatives>>>
+export type ListClientRepresentativesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Lista representantes legais do cliente
+ */
+
+export function useListClientRepresentatives<TData = Awaited<ReturnType<typeof listClientRepresentatives>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientRepresentatives>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListClientRepresentativesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateClientRepresentativeUrl = (id: number,) => {
+
+
+
+
+  return `/api/clients/${id}/representatives`
+}
+
+/**
+ * @summary Cadastra representante legal
+ */
+export const createClientRepresentative = async (id: number,
+    clientRepresentativeInput: ClientRepresentativeInput, options?: Parameters<typeof customFetch>[1]): Promise<ClientRepresentative> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ClientRepresentative>(getCreateClientRepresentativeUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(clientRepresentativeInput)
+  }
+);}
+
+
+
+
+
+export const getCreateClientRepresentativeMutationKey = () => ['createClientRepresentative'] as const;
+
+export const getCreateClientRepresentativeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClientRepresentative>>, TError,CreateClientRepresentativeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createClientRepresentative>>, TError,CreateClientRepresentativeMutationVariables, TContext> => {
+
+const mutationKey = getCreateClientRepresentativeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createClientRepresentative>>, CreateClientRepresentativeMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createClientRepresentative(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateClientRepresentativeMutationResult = NonNullable<Awaited<ReturnType<typeof createClientRepresentative>>>
+    export type CreateClientRepresentativeMutationBody = BodyType<ClientRepresentativeInput>
+    export type CreateClientRepresentativeMutationError = ErrorType<unknown>
+    export type CreateClientRepresentativeMutationVariables = {id: number;data: BodyType<ClientRepresentativeInput>}
+
+    /**
+ * @summary Cadastra representante legal
+ */
+export const useCreateClientRepresentative = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClientRepresentative>>, TError,CreateClientRepresentativeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createClientRepresentative>>,
+        TError,
+        CreateClientRepresentativeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateClientRepresentativeMutationOptions(options));
+    }
+
+export const getListClientInteractionsUrl = (id: number,) => {
+
+
+
+
+  return `/api/clients/${id}/interactions`
+}
+
+/**
+ * @summary Lista atendimentos, reuniões e conversas
+ */
+export const listClientInteractions = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<ClientInteraction[]> => {
+
+  return customFetch<ClientInteraction[]>(getListClientInteractionsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListClientInteractionsQueryKey = (id: number,) => {
+    return [
+    `/api/clients/${id}/interactions`
+    ] as const;
+    }
+
+
+export const getListClientInteractionsQueryOptions = <TData = Awaited<ReturnType<typeof listClientInteractions>>, TError = ErrorType<unknown>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientInteractions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListClientInteractionsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listClientInteractions>>> = ({ signal }) => listClientInteractions(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClientInteractions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListClientInteractionsQueryResult = NonNullable<Awaited<ReturnType<typeof listClientInteractions>>>
+export type ListClientInteractionsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Lista atendimentos, reuniões e conversas
+ */
+
+export function useListClientInteractions<TData = Awaited<ReturnType<typeof listClientInteractions>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientInteractions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListClientInteractionsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateClientInteractionUrl = (id: number,) => {
+
+
+
+
+  return `/api/clients/${id}/interactions`
+}
+
+/**
+ * @summary Registra atendimento ou conversa
+ */
+export const createClientInteraction = async (id: number,
+    clientInteractionInput: ClientInteractionInput, options?: Parameters<typeof customFetch>[1]): Promise<ClientInteraction> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ClientInteraction>(getCreateClientInteractionUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(clientInteractionInput)
+  }
+);}
+
+
+
+
+
+export const getCreateClientInteractionMutationKey = () => ['createClientInteraction'] as const;
+
+export const getCreateClientInteractionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClientInteraction>>, TError,CreateClientInteractionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createClientInteraction>>, TError,CreateClientInteractionMutationVariables, TContext> => {
+
+const mutationKey = getCreateClientInteractionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createClientInteraction>>, CreateClientInteractionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createClientInteraction(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateClientInteractionMutationResult = NonNullable<Awaited<ReturnType<typeof createClientInteraction>>>
+    export type CreateClientInteractionMutationBody = BodyType<ClientInteractionInput>
+    export type CreateClientInteractionMutationError = ErrorType<unknown>
+    export type CreateClientInteractionMutationVariables = {id: number;data: BodyType<ClientInteractionInput>}
+
+    /**
+ * @summary Registra atendimento ou conversa
+ */
+export const useCreateClientInteraction = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClientInteraction>>, TError,CreateClientInteractionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createClientInteraction>>,
+        TError,
+        CreateClientInteractionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateClientInteractionMutationOptions(options));
+    }
+
+export const getListClientFinancialEntriesUrl = (id: number,) => {
+
+
+
+
+  return `/api/clients/${id}/financial`
+}
+
+/**
+ * @summary Lista lançamentos financeiros do cliente
+ */
+export const listClientFinancialEntries = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<ClientFinancialEntry[]> => {
+
+  return customFetch<ClientFinancialEntry[]>(getListClientFinancialEntriesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListClientFinancialEntriesQueryKey = (id: number,) => {
+    return [
+    `/api/clients/${id}/financial`
+    ] as const;
+    }
+
+
+export const getListClientFinancialEntriesQueryOptions = <TData = Awaited<ReturnType<typeof listClientFinancialEntries>>, TError = ErrorType<unknown>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientFinancialEntries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListClientFinancialEntriesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listClientFinancialEntries>>> = ({ signal }) => listClientFinancialEntries(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClientFinancialEntries>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListClientFinancialEntriesQueryResult = NonNullable<Awaited<ReturnType<typeof listClientFinancialEntries>>>
+export type ListClientFinancialEntriesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Lista lançamentos financeiros do cliente
+ */
+
+export function useListClientFinancialEntries<TData = Awaited<ReturnType<typeof listClientFinancialEntries>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientFinancialEntries>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListClientFinancialEntriesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateClientFinancialEntryUrl = (id: number,) => {
+
+
+
+
+  return `/api/clients/${id}/financial`
+}
+
+/**
+ * @summary Registra cobrança, pagamento ou estorno
+ */
+export const createClientFinancialEntry = async (id: number,
+    clientFinancialEntryInput: ClientFinancialEntryInput, options?: Parameters<typeof customFetch>[1]): Promise<ClientFinancialEntry> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ClientFinancialEntry>(getCreateClientFinancialEntryUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(clientFinancialEntryInput)
+  }
+);}
+
+
+
+
+
+export const getCreateClientFinancialEntryMutationKey = () => ['createClientFinancialEntry'] as const;
+
+export const getCreateClientFinancialEntryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClientFinancialEntry>>, TError,CreateClientFinancialEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createClientFinancialEntry>>, TError,CreateClientFinancialEntryMutationVariables, TContext> => {
+
+const mutationKey = getCreateClientFinancialEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createClientFinancialEntry>>, CreateClientFinancialEntryMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createClientFinancialEntry(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateClientFinancialEntryMutationResult = NonNullable<Awaited<ReturnType<typeof createClientFinancialEntry>>>
+    export type CreateClientFinancialEntryMutationBody = BodyType<ClientFinancialEntryInput>
+    export type CreateClientFinancialEntryMutationError = ErrorType<unknown>
+    export type CreateClientFinancialEntryMutationVariables = {id: number;data: BodyType<ClientFinancialEntryInput>}
+
+    /**
+ * @summary Registra cobrança, pagamento ou estorno
+ */
+export const useCreateClientFinancialEntry = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClientFinancialEntry>>, TError,CreateClientFinancialEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createClientFinancialEntry>>,
+        TError,
+        CreateClientFinancialEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateClientFinancialEntryMutationOptions(options));
+    }
+
+export const getListClientInternalNotesUrl = (id: number,) => {
+
+
+
+
+  return `/api/clients/${id}/notes`
+}
+
+/**
+ * @summary Lista observações internas
+ */
+export const listClientInternalNotes = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<ClientInternalNote[]> => {
+
+  return customFetch<ClientInternalNote[]>(getListClientInternalNotesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListClientInternalNotesQueryKey = (id: number,) => {
+    return [
+    `/api/clients/${id}/notes`
+    ] as const;
+    }
+
+
+export const getListClientInternalNotesQueryOptions = <TData = Awaited<ReturnType<typeof listClientInternalNotes>>, TError = ErrorType<unknown>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientInternalNotes>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListClientInternalNotesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listClientInternalNotes>>> = ({ signal }) => listClientInternalNotes(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClientInternalNotes>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListClientInternalNotesQueryResult = NonNullable<Awaited<ReturnType<typeof listClientInternalNotes>>>
+export type ListClientInternalNotesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Lista observações internas
+ */
+
+export function useListClientInternalNotes<TData = Awaited<ReturnType<typeof listClientInternalNotes>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientInternalNotes>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListClientInternalNotesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateClientInternalNoteUrl = (id: number,) => {
+
+
+
+
+  return `/api/clients/${id}/notes`
+}
+
+/**
+ * @summary Adiciona observação interna
+ */
+export const createClientInternalNote = async (id: number,
+    clientInternalNoteInput: ClientInternalNoteInput, options?: Parameters<typeof customFetch>[1]): Promise<ClientInternalNote> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ClientInternalNote>(getCreateClientInternalNoteUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(clientInternalNoteInput)
+  }
+);}
+
+
+
+
+
+export const getCreateClientInternalNoteMutationKey = () => ['createClientInternalNote'] as const;
+
+export const getCreateClientInternalNoteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClientInternalNote>>, TError,CreateClientInternalNoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createClientInternalNote>>, TError,CreateClientInternalNoteMutationVariables, TContext> => {
+
+const mutationKey = getCreateClientInternalNoteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createClientInternalNote>>, CreateClientInternalNoteMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createClientInternalNote(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateClientInternalNoteMutationResult = NonNullable<Awaited<ReturnType<typeof createClientInternalNote>>>
+    export type CreateClientInternalNoteMutationBody = BodyType<ClientInternalNoteInput>
+    export type CreateClientInternalNoteMutationError = ErrorType<unknown>
+    export type CreateClientInternalNoteMutationVariables = {id: number;data: BodyType<ClientInternalNoteInput>}
+
+    /**
+ * @summary Adiciona observação interna
+ */
+export const useCreateClientInternalNote = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClientInternalNote>>, TError,CreateClientInternalNoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createClientInternalNote>>,
+        TError,
+        CreateClientInternalNoteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateClientInternalNoteMutationOptions(options));
+    }
+
+export const getListClientDocumentsUrl = (id: number,) => {
+
+
+
+
+  return `/api/clients/${id}/documents`
+}
+
+/**
+ * @summary Lista documentos privados do cliente
+ */
+export const listClientDocuments = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<ClientDocument[]> => {
+
+  return customFetch<ClientDocument[]>(getListClientDocumentsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListClientDocumentsQueryKey = (id: number,) => {
+    return [
+    `/api/clients/${id}/documents`
+    ] as const;
+    }
+
+
+export const getListClientDocumentsQueryOptions = <TData = Awaited<ReturnType<typeof listClientDocuments>>, TError = ErrorType<unknown>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientDocuments>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListClientDocumentsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listClientDocuments>>> = ({ signal }) => listClientDocuments(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClientDocuments>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListClientDocumentsQueryResult = NonNullable<Awaited<ReturnType<typeof listClientDocuments>>>
+export type ListClientDocumentsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Lista documentos privados do cliente
+ */
+
+export function useListClientDocuments<TData = Awaited<ReturnType<typeof listClientDocuments>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientDocuments>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListClientDocumentsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateClientRecordUrl = (recordType: 'representatives' | 'interactions' | 'financial' | 'notes' | 'documents',
+    id: number,) => {
+
+
+
+
+  return `/api/client-records/${recordType}/${id}`
+}
+
+/**
+ * @summary Atualiza um registro da ficha
+ */
+export const updateClientRecord = async (recordType: 'representatives' | 'interactions' | 'financial' | 'notes' | 'documents',
+    id: number,
+    clientRecordInput: ClientRecordInput, options?: Parameters<typeof customFetch>[1]): Promise<ClientRecord> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ClientRecord>(getUpdateClientRecordUrl(recordType,id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(clientRecordInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateClientRecordMutationKey = () => ['updateClientRecord'] as const;
+
+export const getUpdateClientRecordMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateClientRecord>>, TError,UpdateClientRecordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateClientRecord>>, TError,UpdateClientRecordMutationVariables, TContext> => {
+
+const mutationKey = getUpdateClientRecordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateClientRecord>>, UpdateClientRecordMutationVariables> = (props) => {
+          const {recordType,id,data} = props ?? {};
+
+          return  updateClientRecord(recordType,id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateClientRecordMutationResult = NonNullable<Awaited<ReturnType<typeof updateClientRecord>>>
+    export type UpdateClientRecordMutationBody = BodyType<ClientRecordInput>
+    export type UpdateClientRecordMutationError = ErrorType<unknown>
+    export type UpdateClientRecordMutationVariables = {recordType: 'representatives' | 'interactions' | 'financial' | 'notes' | 'documents';id: number;data: BodyType<ClientRecordInput>}
+
+    /**
+ * @summary Atualiza um registro da ficha
+ */
+export const useUpdateClientRecord = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateClientRecord>>, TError,UpdateClientRecordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateClientRecord>>,
+        TError,
+        UpdateClientRecordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateClientRecordMutationOptions(options));
+    }
+
+export const getDeleteClientRecordUrl = (recordType: 'representatives' | 'interactions' | 'financial' | 'notes' | 'documents',
+    id: number,) => {
+
+
+
+
+  return `/api/client-records/${recordType}/${id}`
+}
+
+/**
+ * @summary Remove um registro da ficha
+ */
+export const deleteClientRecord = async (recordType: 'representatives' | 'interactions' | 'financial' | 'notes' | 'documents',
+    id: number, options?: Parameters<typeof customFetch>[1]): Promise<SuccessMessage> => {
+
+  return customFetch<SuccessMessage>(getDeleteClientRecordUrl(recordType,id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteClientRecordMutationKey = () => ['deleteClientRecord'] as const;
+
+export const getDeleteClientRecordMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteClientRecord>>, TError,DeleteClientRecordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteClientRecord>>, TError,DeleteClientRecordMutationVariables, TContext> => {
+
+const mutationKey = getDeleteClientRecordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteClientRecord>>, DeleteClientRecordMutationVariables> = (props) => {
+          const {recordType,id} = props ?? {};
+
+          return  deleteClientRecord(recordType,id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteClientRecordMutationResult = NonNullable<Awaited<ReturnType<typeof deleteClientRecord>>>
+
+    export type DeleteClientRecordMutationError = ErrorType<unknown>
+    export type DeleteClientRecordMutationVariables = {recordType: 'representatives' | 'interactions' | 'financial' | 'notes' | 'documents';id: number}
+
+    /**
+ * @summary Remove um registro da ficha
+ */
+export const useDeleteClientRecord = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteClientRecord>>, TError,DeleteClientRecordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteClientRecord>>,
+        TError,
+        DeleteClientRecordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteClientRecordMutationOptions(options));
+    }
+
+export const getRequestUploadUrlUrl = () => {
+
+
+
+
+  return `/api/storage/uploads/request-url`
+}
+
+/**
+ * @summary Solicita envio privado de documento de cliente
+ */
+export const requestUploadUrl = async (uploadUrlRequest: UploadUrlRequest, options?: Parameters<typeof customFetch>[1]): Promise<UploadUrlResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<UploadUrlResponse>(getRequestUploadUrlUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(uploadUrlRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestUploadUrlMutationKey = () => ['requestUploadUrl'] as const;
+
+export const getRequestUploadUrlMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestUploadUrl>>, TError,RequestUploadUrlMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestUploadUrl>>, TError,RequestUploadUrlMutationVariables, TContext> => {
+
+const mutationKey = getRequestUploadUrlMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestUploadUrl>>, RequestUploadUrlMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestUploadUrl(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestUploadUrlMutationResult = NonNullable<Awaited<ReturnType<typeof requestUploadUrl>>>
+    export type RequestUploadUrlMutationBody = BodyType<UploadUrlRequest>
+    export type RequestUploadUrlMutationError = ErrorType<unknown>
+    export type RequestUploadUrlMutationVariables = {data: BodyType<UploadUrlRequest>}
+
+    /**
+ * @summary Solicita envio privado de documento de cliente
+ */
+export const useRequestUploadUrl = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestUploadUrl>>, TError,RequestUploadUrlMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestUploadUrl>>,
+        TError,
+        RequestUploadUrlMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestUploadUrlMutationOptions(options));
+    }
+
+export const getCompleteClientDocumentUploadUrl = (id: number,
+    documentId: number,) => {
+
+
+
+
+  return `/api/clients/${id}/documents/${documentId}/complete`
+}
+
+/**
+ * @summary Confirma e libera um documento enviado
+ */
+export const completeClientDocumentUpload = async (id: number,
+    documentId: number, options?: Parameters<typeof customFetch>[1]): Promise<ClientDocument> => {
+
+  return customFetch<ClientDocument>(getCompleteClientDocumentUploadUrl(id,documentId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompleteClientDocumentUploadMutationKey = () => ['completeClientDocumentUpload'] as const;
+
+export const getCompleteClientDocumentUploadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeClientDocumentUpload>>, TError,CompleteClientDocumentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeClientDocumentUpload>>, TError,CompleteClientDocumentUploadMutationVariables, TContext> => {
+
+const mutationKey = getCompleteClientDocumentUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeClientDocumentUpload>>, CompleteClientDocumentUploadMutationVariables> = (props) => {
+          const {id,documentId} = props ?? {};
+
+          return  completeClientDocumentUpload(id,documentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteClientDocumentUploadMutationResult = NonNullable<Awaited<ReturnType<typeof completeClientDocumentUpload>>>
+
+    export type CompleteClientDocumentUploadMutationError = ErrorType<unknown>
+    export type CompleteClientDocumentUploadMutationVariables = {id: number;documentId: number}
+
+    /**
+ * @summary Confirma e libera um documento enviado
+ */
+export const useCompleteClientDocumentUpload = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeClientDocumentUpload>>, TError,CompleteClientDocumentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof completeClientDocumentUpload>>,
+        TError,
+        CompleteClientDocumentUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompleteClientDocumentUploadMutationOptions(options));
+    }
+
+export const getGetStorageObjectUrl = (objectPath: string,) => {
+
+
+
+
+  return `/api/storage/objects/${objectPath}`
+}
+
+/**
+ * @summary Baixa documento privado após verificar a sessão
+ */
+export const getStorageObject = async (objectPath: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetStorageObjectUrl(objectPath),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStorageObjectQueryKey = (objectPath: string,) => {
+    return [
+    `/api/storage/objects/${objectPath}`
+    ] as const;
+    }
+
+
+export const getGetStorageObjectQueryOptions = <TData = Awaited<ReturnType<typeof getStorageObject>>, TError = ErrorType<unknown>>(objectPath: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStorageObject>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStorageObjectQueryKey(objectPath);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStorageObject>>> = ({ signal }) => getStorageObject(objectPath, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: objectPath !== null && objectPath !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStorageObject>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetStorageObjectQueryResult = NonNullable<Awaited<ReturnType<typeof getStorageObject>>>
+export type GetStorageObjectQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Baixa documento privado após verificar a sessão
+ */
+
+export function useGetStorageObject<TData = Awaited<ReturnType<typeof getStorageObject>>, TError = ErrorType<unknown>>(
+ objectPath: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStorageObject>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetStorageObjectQueryOptions(objectPath,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetClientDocumentFileUrl = (id: number,) => {
+
+
+
+
+  return `/api/storage/client-documents/${id}`
+}
+
+/**
+ * @summary Baixa documento da ficha com sessão autenticada
+ */
+export const getClientDocumentFile = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetClientDocumentFileUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetClientDocumentFileQueryKey = (id: number,) => {
+    return [
+    `/api/storage/client-documents/${id}`
+    ] as const;
+    }
+
+
+export const getGetClientDocumentFileQueryOptions = <TData = Awaited<ReturnType<typeof getClientDocumentFile>>, TError = ErrorType<unknown>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getClientDocumentFile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetClientDocumentFileQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getClientDocumentFile>>> = ({ signal }) => getClientDocumentFile(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getClientDocumentFile>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetClientDocumentFileQueryResult = NonNullable<Awaited<ReturnType<typeof getClientDocumentFile>>>
+export type GetClientDocumentFileQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Baixa documento da ficha com sessão autenticada
+ */
+
+export function useGetClientDocumentFile<TData = Awaited<ReturnType<typeof getClientDocumentFile>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getClientDocumentFile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetClientDocumentFileQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListProcessesUrl = (params?: ListProcessesParams,) => {
   const normalizedParams = new URLSearchParams();

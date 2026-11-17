@@ -6,6 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Client } from './client';
+import type { ClientDocument } from './clientDocument';
+import type { ClientFinancialEntry } from './clientFinancialEntry';
+import type { ClientInteraction } from './clientInteraction';
+import type { ClientInternalNote } from './clientInternalNote';
+import type { ClientRepresentative } from './clientRepresentative';
 import type { Deadline } from './deadline';
 import type { Process } from './process';
 import type { Task } from './task';
@@ -33,6 +38,11 @@ export type ClientDetail = Client & ({
   district?: string | null;
   /** @nullable */
   notes?: string | null;
+  representatives?: ClientRepresentative[];
+  interactions?: ClientInteraction[];
+  financial?: ClientFinancialEntry[];
+  notes_history?: ClientInternalNote[];
+  documents?: ClientDocument[];
   processes?: Process[];
   tasks?: Task[];
   deadlines?: Deadline[];

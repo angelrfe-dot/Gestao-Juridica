@@ -17,6 +17,22 @@ export interface SuccessMessage {
   message: string;
 }
 
+export interface AuthUser {
+  id: string;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  firstName: string | null;
+  /** @nullable */
+  lastName: string | null;
+  /** @nullable */
+  profileImageUrl: string | null;
+}
+
+export interface AuthUserEnvelope {
+  user: AuthUser | null;
+}
+
 export interface User {
   id: number;
   name: string;
@@ -167,6 +183,114 @@ export interface Client {
   processes_count: number;
 }
 
+export interface ClientRepresentative {
+  id: number;
+  client_id: number;
+  name: string;
+  /** @nullable */
+  document?: string | null;
+  /** @nullable */
+  role?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  notes?: string | null;
+  created_at: string;
+}
+
+export type ClientInteractionInteractionType = typeof ClientInteractionInteractionType[keyof typeof ClientInteractionInteractionType];
+
+
+export const ClientInteractionInteractionType = {
+  service: 'service',
+  meeting: 'meeting',
+  conversation: 'conversation',
+  phone: 'phone',
+  email: 'email',
+  other: 'other',
+} as const;
+
+export interface ClientInteraction {
+  id: number;
+  client_id: number;
+  interaction_type: ClientInteractionInteractionType;
+  title: string;
+  occurred_at: string;
+  /** @nullable */
+  summary?: string | null;
+  /** @nullable */
+  next_step?: string | null;
+  created_at: string;
+}
+
+export type ClientFinancialEntryEntryType = typeof ClientFinancialEntryEntryType[keyof typeof ClientFinancialEntryEntryType];
+
+
+export const ClientFinancialEntryEntryType = {
+  charge: 'charge',
+  payment: 'payment',
+  refund: 'refund',
+} as const;
+
+export type ClientFinancialEntryStatus = typeof ClientFinancialEntryStatus[keyof typeof ClientFinancialEntryStatus];
+
+
+export const ClientFinancialEntryStatus = {
+  open: 'open',
+  paid: 'paid',
+  cancelled: 'cancelled',
+} as const;
+
+export interface ClientFinancialEntry {
+  id: number;
+  client_id: number;
+  entry_type: ClientFinancialEntryEntryType;
+  description: string;
+  /** @minimum 0 */
+  amount: number;
+  status: ClientFinancialEntryStatus;
+  /** @nullable */
+  due_date?: string | null;
+  /** @nullable */
+  paid_at?: string | null;
+  /** @nullable */
+  notes?: string | null;
+  created_at: string;
+}
+
+export interface ClientInternalNote {
+  id: number;
+  client_id: number;
+  content: string;
+  created_at: string;
+}
+
+export type ClientDocumentDocumentType = typeof ClientDocumentDocumentType[keyof typeof ClientDocumentDocumentType];
+
+
+export const ClientDocumentDocumentType = {
+  personal: 'personal',
+  contract: 'contract',
+  power_of_attorney: 'power_of_attorney',
+  other: 'other',
+} as const;
+
+export interface ClientDocument {
+  id: number;
+  client_id: number;
+  document_type: ClientDocumentDocumentType;
+  title: string;
+  original_name: string;
+  content_type: string;
+  size_bytes: number;
+  download_url: string;
+  /** @nullable */
+  notes?: string | null;
+  created_at: string;
+}
+
 export type ProcessStatus = typeof ProcessStatus[keyof typeof ProcessStatus];
 
 
@@ -281,6 +405,11 @@ export type ClientDetail = Client & ({
   district?: string | null;
   /** @nullable */
   notes?: string | null;
+  representatives?: ClientRepresentative[];
+  interactions?: ClientInteraction[];
+  financial?: ClientFinancialEntry[];
+  notes_history?: ClientInternalNote[];
+  documents?: ClientDocument[];
   processes?: Process[];
   tasks?: Task[];
   deadlines?: Deadline[];
@@ -384,6 +513,264 @@ export interface ClientInput {
      */
   notes?: string | null;
   status?: ClientInputStatus;
+}
+
+export interface ClientRepresentativeInput {
+  /**
+     * @minLength 2
+     * @maxLength 180
+     */
+  name: string;
+  /**
+     * @maxLength 20
+     * @nullable
+     */
+  document?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  role?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  phone?: string | null;
+  /**
+     * @maxLength 4000
+     * @nullable
+     */
+  notes?: string | null;
+}
+
+export type ClientInteractionInputInteractionType = typeof ClientInteractionInputInteractionType[keyof typeof ClientInteractionInputInteractionType];
+
+
+export const ClientInteractionInputInteractionType = {
+  service: 'service',
+  meeting: 'meeting',
+  conversation: 'conversation',
+  phone: 'phone',
+  email: 'email',
+  other: 'other',
+} as const;
+
+export interface ClientInteractionInput {
+  interaction_type: ClientInteractionInputInteractionType;
+  /**
+     * @minLength 2
+     * @maxLength 180
+     */
+  title: string;
+  occurred_at: string;
+  /**
+     * @maxLength 4000
+     * @nullable
+     */
+  summary?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  next_step?: string | null;
+}
+
+export type ClientFinancialEntryInputEntryType = typeof ClientFinancialEntryInputEntryType[keyof typeof ClientFinancialEntryInputEntryType];
+
+
+export const ClientFinancialEntryInputEntryType = {
+  charge: 'charge',
+  payment: 'payment',
+  refund: 'refund',
+} as const;
+
+export type ClientFinancialEntryInputStatus = typeof ClientFinancialEntryInputStatus[keyof typeof ClientFinancialEntryInputStatus];
+
+
+export const ClientFinancialEntryInputStatus = {
+  open: 'open',
+  paid: 'paid',
+  cancelled: 'cancelled',
+} as const;
+
+export interface ClientFinancialEntryInput {
+  entry_type: ClientFinancialEntryInputEntryType;
+  /**
+     * @minLength 2
+     * @maxLength 180
+     */
+  description: string;
+  /** @exclusiveMinimum 0 */
+  amount: number;
+  status?: ClientFinancialEntryInputStatus;
+  /** @nullable */
+  due_date?: string | null;
+  /** @nullable */
+  paid_at?: string | null;
+  /**
+     * @maxLength 4000
+     * @nullable
+     */
+  notes?: string | null;
+}
+
+export interface ClientInternalNoteInput {
+  /**
+     * @minLength 2
+     * @maxLength 4000
+     */
+  content: string;
+}
+
+export type ClientRecordInputInteractionType = typeof ClientRecordInputInteractionType[keyof typeof ClientRecordInputInteractionType];
+
+
+export const ClientRecordInputInteractionType = {
+  service: 'service',
+  meeting: 'meeting',
+  conversation: 'conversation',
+  phone: 'phone',
+  email: 'email',
+  other: 'other',
+} as const;
+
+export type ClientRecordInputEntryType = typeof ClientRecordInputEntryType[keyof typeof ClientRecordInputEntryType];
+
+
+export const ClientRecordInputEntryType = {
+  charge: 'charge',
+  payment: 'payment',
+  refund: 'refund',
+} as const;
+
+export type ClientRecordInputStatus = typeof ClientRecordInputStatus[keyof typeof ClientRecordInputStatus];
+
+
+export const ClientRecordInputStatus = {
+  open: 'open',
+  paid: 'paid',
+  cancelled: 'cancelled',
+} as const;
+
+export type ClientRecordInputDocumentType = typeof ClientRecordInputDocumentType[keyof typeof ClientRecordInputDocumentType];
+
+
+export const ClientRecordInputDocumentType = {
+  personal: 'personal',
+  contract: 'contract',
+  power_of_attorney: 'power_of_attorney',
+  other: 'other',
+} as const;
+
+export interface ClientRecordInput {
+  /** @maxLength 180 */
+  name?: string;
+  /**
+     * @maxLength 20
+     * @nullable
+     */
+  document?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  role?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  phone?: string | null;
+  interaction_type?: ClientRecordInputInteractionType;
+  /** @maxLength 180 */
+  title?: string;
+  occurred_at?: string;
+  /** @nullable */
+  summary?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  next_step?: string | null;
+  entry_type?: ClientRecordInputEntryType;
+  /** @maxLength 180 */
+  description?: string;
+  /** @exclusiveMinimum 0 */
+  amount?: number;
+  status?: ClientRecordInputStatus;
+  /** @nullable */
+  due_date?: string | null;
+  /** @nullable */
+  paid_at?: string | null;
+  /** @nullable */
+  notes?: string | null;
+  /** @maxLength 4000 */
+  content?: string;
+  document_type?: ClientRecordInputDocumentType;
+}
+
+export interface ClientRecord {
+  id?: number;
+  client_id?: number;
+  /** @nullable */
+  name?: string | null;
+  /** @nullable */
+  title?: string | null;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  content?: string | null;
+  /** @nullable */
+  amount?: number | null;
+  /** @nullable */
+  status?: string | null;
+  created_at?: string;
+}
+
+export type UploadUrlRequestDocumentType = typeof UploadUrlRequestDocumentType[keyof typeof UploadUrlRequestDocumentType];
+
+
+export const UploadUrlRequestDocumentType = {
+  personal: 'personal',
+  contract: 'contract',
+  power_of_attorney: 'power_of_attorney',
+  other: 'other',
+} as const;
+
+export interface UploadUrlRequest {
+  client_id: number;
+  /**
+     * @minLength 2
+     * @maxLength 180
+     */
+  title: string;
+  document_type: UploadUrlRequestDocumentType;
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 26214400
+     */
+  size: number;
+  /** @minLength 1 */
+  contentType: string;
+  /**
+     * @maxLength 4000
+     * @nullable
+     */
+  notes?: string | null;
+}
+
+export interface UploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+  documentId: number;
 }
 
 export type ProcessDetail = Process & ({
@@ -635,6 +1022,8 @@ export interface AppointmentInput {
   /** @nullable */
   process_id?: number | null;
 }
+
+export type AuthorizationSessionHeaderParameter = string;
 
 export type ListClientsParams = {
 q?: string;

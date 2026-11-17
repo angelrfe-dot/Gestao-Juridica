@@ -8,8 +8,7 @@ import {
   Pencil, Plus, Search, ShieldCheck, Trash2, UserRound, UsersRound, X, AlertTriangle
 } from 'lucide-react';
 import {
-  getHealthCheckQueryKey, useHealthCheck, getCurrentUser, getGetCurrentUserQueryKey, useGetCurrentUser,
-  useLogin, useLogout, getGetDashboardSummaryQueryKey, useGetDashboardSummary,
+  getGetDashboardSummaryQueryKey, useGetDashboardSummary,
   getListClientsQueryKey, useListClients, useCreateClient, getGetClientQueryKey, useGetClient,
   useUpdateClient, useDeleteClient, getListProcessesQueryKey, useListProcesses, useCreateProcess,
   getGetProcessQueryKey, useGetProcess, useUpdateProcess, useDeleteProcess,
@@ -20,8 +19,10 @@ import {
 } from '@workspace/api-client-react';
 import type {
   Client, ClientDetail, Process, ProcessDetail, Task, Deadline, Appointment,
-  ClientInput, ProcessInput, TaskInput, DeadlineInput, AppointmentInput, User
+  ClientInput, ProcessInput, TaskInput, DeadlineInput, AppointmentInput
 } from '@workspace/api-client-react';
+import { useAuth } from '@workspace/replit-auth-web';
+import ClientRecords from '@/components/client-records';
 import {
   formatBrazilianDocument, formatBrazilianPhone, isValidBrazilianDocument,
   isValidBrazilianEmail, isValidBrazilianPhone, type BrazilianPersonType
@@ -123,15 +124,17 @@ const navItems = [
   { href: '/agenda', label: 'Agenda', icon: CalendarDays },
 ];
 
-function Shell({ user, children }: { user: User; children: ReactNode }) {
-  const [location, setLocation] = useLocation();
+type ShellUser = { name: string; email: string; role: string };
+
+function Shell({ user, children }: { user: ShellUser; children: ReactNode }) {
+  const [location] = useLocation();
   const [open, setOpen] = useState(false);
-  const logout = useLogout();
+  const { logout } = useAuth();
   const qc = useQueryClient();
   useEffect(() => {
     $('[data-progressive]').addClass('is-ready');
   }, [location]);
-  const doLogout = () => logout.mutate(undefined, { onSuccess: () => { qc.clear(); setLocation('/login'); } });
+  const doLogout = () => { qc.clear(); logout(); };
   return <div className="app-shell" data-progressive>
     <aside className={`sidebar ${open ? 'sidebar-open' : ''}`}>
       <div className="brand"><div className="brand-seal"><ShieldCheck size={19} /></div><div><strong>Âncora</strong><small>gestão jurídica</small></div></div>
@@ -143,27 +146,19 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
   </div>;
 }
 
-function Login() {
-  const [, setLocation] = useLocation();
-  const qc = useQueryClient();
-  const login = useLogin();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [verifyingSession, setVerifyingSession] = useState(false);
-  const submit = (e: FormEvent) => { e.preventDefault(); setError(''); login.mutate({ data: { email, password } }, { onSuccess: async () => { setVerifyingSession(true); try { const user = await getCurrentUser(); qc.setQueryData(getGetCurrentUserQueryKey(), user); setLocation('/'); } catch (sessionError) { const message = errorStatus(sessionError) === 401 ? 'O login foi aceito, mas a sessão não foi mantida. Atualize a página e tente novamente.' : 'Não foi possível confirmar a sessão. Verifique sua conexão e tente novamente.'; setError(message); } finally { setVerifyingSession(false); } }, onError: () => setError('E-mail ou senha não conferem. Tente novamente.') }); };
-  const submitting = login.isPending || verifyingSession;
-  return <div className="login-page"><div className="login-aside"><div className="brand login-brand"><div className="brand-seal"><ShieldCheck size={19} /></div><div><strong>Âncora</strong><small>gestão jurídica</small></div></div><div className="login-quote"><span>Uma boa prática começa<br />com o próximo passo claro.</span><small>Workspace operacional para equipes jurídicas brasileiras.</small></div><div className="login-aside-footer"><span>ÂNCORA / 2025</span><span>LGPD • PRIVADO</span></div></div><div className="login-form-wrap"><div className="login-form-card"><div className="eyebrow">Acesso do escritório</div><h1>Bom dia.</h1><p>Entre para encontrar o fio da sua operação.</p><form onSubmit={submit}><Field label="E-mail"><TextInput value={email} onChange={setEmail} type="email" placeholder="voce@escritorio.com.br" autoComplete="username" required testId="input-email" /></Field><Field label="Senha"><TextInput value={password} onChange={setPassword} type="password" placeholder="Mínimo de 8 caracteres" autoComplete="current-password" required testId="input-password" /></Field>{error && <div className="form-error" role="alert" data-testid="status-login-error">{error}</div>}<button className="btn btn-primary btn-lg w-100 mt-2" disabled={submitting} data-testid="button-submit-login">{submitting ? 'Autenticando…' : 'Entrar no workspace'}<ArrowRight size={17} /></button></form><div className="login-help"><span>Ambiente restrito</span><span className="secure-dot" />Sessão segura</div></div></div></div>;
+function Login({ onLogin }: { onLogin: () => void }) {
+  return <div className="login-page"><div className="login-aside"><div className="brand login-brand"><div className="brand-seal"><ShieldCheck size={19} /></div><div><strong>Âncora</strong><small>gestão jurídica</small></div></div><div className="login-quote"><span>Uma boa prática começa<br />com o próximo passo claro.</span><small>Workspace operacional para equipes jurídicas brasileiras.</small></div><div className="login-aside-footer"><span>ÂNCORA / 2025</span><span>LGPD • PRIVADO</span></div></div><div className="login-form-wrap"><div className="login-form-card"><div className="eyebrow">Acesso do escritório</div><h1>Entre com segurança.</h1><p>Use a conta autorizada para este espaço.</p><button className="btn btn-primary btn-lg w-100 mt-2" onClick={onLogin} data-testid="button-submit-login">Continuar para entrar<ArrowRight size={17} /></button><div className="login-help"><span>Ambiente restrito</span><span className="secure-dot" />Sessão segura</div></div></div></div>;
 }
 
 function AuthGate() {
-  const [, setLocation] = useLocation();
-  const health = useHealthCheck({ query: { queryKey: getHealthCheckQueryKey() } });
-  const userQuery = useGetCurrentUser({ query: { queryKey: getGetCurrentUserQueryKey() } });
-  useEffect(() => { if (errorStatus(userQuery.error) === 401) setLocation('/login'); }, [userQuery.error, setLocation]);
-  if (userQuery.isLoading) return <Login />;
-  if (userQuery.error) return <Login />;
-  return userQuery.data ? <Shell user={userQuery.data} children={<PrivateRoutes />} /> : <Login />;
+  const [location, setLocation] = useLocation();
+  const auth = useAuth();
+  useEffect(() => { if (auth.user && location === '/login') setLocation('/'); }, [auth.user, location, setLocation]);
+  if (auth.isLoading) return <div className="login-page"><div className="login-form-wrap"><div className="login-form-card"><div className="eyebrow">Acesso do escritório</div><h1>Verificando acesso.</h1><p>Carregando sua sessão segura.</p><LoadingRows count={2} /></div></div></div>;
+  if (!auth.user) return <Login onLogin={auth.login} />;
+  const name = [auth.user.firstName, auth.user.lastName].filter(Boolean).join(' ') || auth.user.email || 'Usuário';
+  const user = { name, email: auth.user.email ?? '', role: 'Equipe jurídica' };
+  return <Shell user={user} children={<PrivateRoutes />} />;
 }
 
 function Dashboard() {
@@ -180,7 +175,28 @@ function Dashboard() {
 
 function ClientForm({ initial, onClose, onSaved }: { initial?: Client | ClientDetail; onClose: () => void; onSaved: () => void }) {
   const qc = useQueryClient(); const create = useCreateClient(); const update = useUpdateClient();
-  const [form, setForm] = useState<ClientInput>({ person_type: initial?.person_type ?? 'individual', name: initial?.name ?? '', document: initial?.document ?? '', email: initial?.email ?? '', phone: initial?.phone ?? '', city: initial?.city ?? '', state: initial?.state ?? '', status: initial?.status ?? 'active' });
+  const detail = initial as ClientDetail | undefined;
+  const [form, setForm] = useState<ClientInput>({
+    person_type: initial?.person_type ?? 'individual',
+    name: initial?.name ?? '',
+    document: initial?.document ?? '',
+    email: initial?.email ?? '',
+    phone: initial?.phone ?? '',
+    rg: detail?.rg ?? '',
+    birth_date: detail?.birth_date ?? '',
+    marital_status: detail?.marital_status ?? '',
+    profession: detail?.profession ?? '',
+    whatsapp: detail?.whatsapp ?? '',
+    zip_code: detail?.zip_code ?? '',
+    address: detail?.address ?? '',
+    address_number: detail?.address_number ?? '',
+    complement: detail?.complement ?? '',
+    district: detail?.district ?? '',
+    city: initial?.city ?? '',
+    state: initial?.state ?? '',
+    notes: detail?.notes ?? '',
+    status: initial?.status ?? 'active',
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState('');
   const set = (key: keyof ClientInput, value: string) => setForm((old) => ({ ...old, [key]: value }));
@@ -232,6 +248,19 @@ function ClientForm({ initial, onClose, onSaved }: { initial?: Client | ClientDe
       document: initial && cleanDocument === (initial.document ?? '') ? initial.document : cleanDocument?.toUpperCase() ?? null,
       email: initial && cleanEmail === (initial.email ?? '') ? initial.email : cleanEmail?.toLowerCase() ?? null,
       phone: initial && cleanPhone === (initial.phone ?? '') ? initial.phone : cleanPhone,
+      rg: normalizeOptional(form.rg),
+      birth_date: normalizeOptional(form.birth_date),
+      marital_status: normalizeOptional(form.marital_status),
+      profession: normalizeOptional(form.profession),
+      whatsapp: normalizeOptional(form.whatsapp),
+      zip_code: normalizeOptional(form.zip_code),
+      address: normalizeOptional(form.address),
+      address_number: normalizeOptional(form.address_number),
+      complement: normalizeOptional(form.complement),
+      district: normalizeOptional(form.district),
+      city: normalizeOptional(form.city),
+      state: normalizeOptional(form.state?.toUpperCase()),
+      notes: normalizeOptional(form.notes),
     };
     const done = () => { invalidate(qc, [getListClientsQueryKey(), getGetDashboardSummaryQueryKey(), ...(initial ? [getGetClientQueryKey(initial.id)] : [])]); onSaved(); };
     const failed = (error: unknown) => {
@@ -261,10 +290,23 @@ function ClientForm({ initial, onClose, onSaved }: { initial?: Client | ClientDe
         <Field label="Telefone" hint="Digite com DDD; também aceita +55." error={errors.phone}>
           <TextInput value={form.phone ?? ''} onChange={(v) => { set('phone', formatBrazilianPhone(v)); setErrors((old) => ({ ...old, phone: '' })); }} placeholder="(11) 98765-4321" autoComplete="tel" inputMode="tel" invalid={!!errors.phone} maxLength={20} testId="input-client-phone" />
         </Field>
+        <Field label="WhatsApp"><TextInput value={form.whatsapp ?? ''} onChange={(v) => set('whatsapp', formatBrazilianPhone(v))} placeholder="(11) 98765-4321" autoComplete="tel" inputMode="tel" maxLength={20} testId="input-client-whatsapp" /></Field>
+        {personType === 'individual' && <>
+          <Field label="RG"><TextInput value={form.rg ?? ''} onChange={(v) => set('rg', v)} maxLength={40} placeholder="Número do RG" testId="input-client-rg" /></Field>
+          <Field label="Data de nascimento"><TextInput value={form.birth_date ?? ''} onChange={(v) => set('birth_date', v)} type="date" testId="input-client-birth-date" /></Field>
+          <Field label="Estado civil"><TextInput value={form.marital_status ?? ''} onChange={(v) => set('marital_status', v)} maxLength={40} placeholder="Opcional" testId="input-client-marital-status" /></Field>
+          <Field label="Profissão"><TextInput value={form.profession ?? ''} onChange={(v) => set('profession', v)} maxLength={100} placeholder="Opcional" testId="input-client-profession" /></Field>
+        </>}
+        <Field label="CEP"><TextInput value={form.zip_code ?? ''} onChange={(v) => set('zip_code', v.replace(/\D/g, '').slice(0, 8))} placeholder="00000-000" inputMode="numeric" maxLength={9} autoComplete="postal-code" testId="input-client-zip-code" /></Field>
+        <Field label="Endereço"><TextInput value={form.address ?? ''} onChange={(v) => set('address', v)} maxLength={180} placeholder="Rua, avenida..." autoComplete="street-address" testId="input-client-address" /></Field>
+        <Field label="Número"><TextInput value={form.address_number ?? ''} onChange={(v) => set('address_number', v)} maxLength={20} placeholder="Nº" testId="input-client-address-number" /></Field>
+        <Field label="Complemento"><TextInput value={form.complement ?? ''} onChange={(v) => set('complement', v)} maxLength={100} placeholder="Sala, conjunto, bloco..." testId="input-client-complement" /></Field>
+        <Field label="Bairro"><TextInput value={form.district ?? ''} onChange={(v) => set('district', v)} maxLength={100} placeholder="Bairro" autoComplete="address-level3" testId="input-client-district" /></Field>
         <Field label="Cidade"><TextInput value={form.city ?? ''} onChange={(v) => set('city', v)} placeholder="São Paulo" autoComplete="address-level2" testId="input-client-city" /></Field>
         <Field label="Estado"><TextInput value={form.state ?? ''} onChange={(v) => set('state', v.toUpperCase().slice(0, 2))} placeholder="SP" autoComplete="address-level1" maxLength={2} testId="input-client-state" /></Field>
         <Field label="Status"><SelectInput value={form.status ?? 'active'} onChange={(v) => set('status', v)} options={[{ value: 'active', label: 'Ativo' }, { value: 'inactive', label: 'Inativo' }]} testId="select-client-status" /></Field>
       </div>
+      <Field label="Observações gerais"><textarea className="form-control sj-input" rows={3} value={form.notes ?? ''} onChange={(event) => set('notes', event.target.value)} maxLength={4000} placeholder="Informações complementares sobre o cadastro" data-testid="input-client-notes" /></Field>
       {submitError && <div className="form-error" role="alert" data-testid="status-client-error">{submitError}</div>}
       <div className="modal-actions"><button type="button" className="btn btn-link" onClick={onClose} data-testid="button-cancel-client">Cancelar</button><button className="btn btn-primary" disabled={pending} data-testid="button-save-client">{pending ? 'Salvando…' : initial ? 'Salvar alterações' : 'Cadastrar cliente'}</button></div>
     </form>
@@ -283,7 +325,7 @@ function ClientDetailPage() {
   const { id } = useParams<{ id: string }>(); const numericId = Number(id); const query = useGetClient(numericId, { query: { enabled: Boolean(numericId), queryKey: getGetClientQueryKey(numericId) } }); const [edit, setEdit] = useState(false); const [, setLocation] = useLocation();
   if (query.isLoading) return <div className="content-pad"><LoadingRows count={5} /></div>; if (query.error || !query.data) return <div className="content-pad"><ErrorState message="Cliente não encontrado." onRetry={() => query.refetch()} /></div>;
   const c = query.data;
-  return <div className="content-pad"><button className="back-link" onClick={() => setLocation('/clients')} data-testid="button-back-clients">← Clientes</button><PageHeader eyebrow="Ficha do cliente" title={c.name} detail={`${c.city || 'Brasil'}${c.document ? ` · ${c.document}` : ''}`} action={<div className="header-actions"><Badge value={c.status} tone={c.status === 'active' ? 'success' : 'default'} /><button className="btn btn-outline-primary" onClick={() => setEdit(true)} data-testid="button-edit-client-detail"><Pencil size={15} /> Editar ficha</button></div>} /><div className="detail-grid"><section className="panel"><div className="panel-head"><div><div className="eyebrow">Dados de contato</div><h2>Informações essenciais</h2></div><UserRound size={18} className="muted-icon" /></div><dl className="detail-list"><div><dt>E-mail</dt><dd>{c.email || 'Não informado'}</dd></div><div><dt>Telefone</dt><dd>{c.phone || 'Não informado'}</dd></div><div><dt>Tipo</dt><dd>{c.person_type === 'individual' ? 'Pessoa física' : 'Pessoa jurídica'}</dd></div><div><dt>Cadastrado em</dt><dd>{formatDate(c.created_at)}</dd></div></dl></section><section className="panel"><div className="panel-head"><div><div className="eyebrow">Vínculos</div><h2>Processos ativos</h2></div><Link href="/processes" className="text-link" data-testid="link-client-processes">Ver processos <ArrowRight size={14} /></Link></div>{c.processes?.length ? <div className="compact-list">{c.processes.map((p) => <Link href={`/processes/${p.id}`} className="compact-row" key={p.id} data-testid={`client-process-${p.id}`}><div><strong>{p.case_number}</strong><span>{p.area} · {p.court || 'Foro não informado'}</span></div><Badge value={p.status} /><ArrowRight size={15} /></Link>)}</div> : <EmptyState title="Sem processos vinculados" detail="Os processos deste cliente aparecerão aqui." />}</section></div><div className="detail-grid"><section className="panel"><div className="panel-head"><div><div className="eyebrow">Execução</div><h2>Tarefas</h2></div><Link href="/tasks" className="text-link" data-testid="link-client-tasks">Abrir tarefas <ArrowRight size={14} /></Link></div><RelatedRows items={c.tasks ?? []} type="task" /></section><section className="panel"><div className="panel-head"><div><div className="eyebrow">Calendário processual</div><h2>Prazos</h2></div><Link href="/deadlines" className="text-link" data-testid="link-client-deadlines">Abrir prazos <ArrowRight size={14} /></Link></div><RelatedRows items={c.deadlines ?? []} type="deadline" /></section></div>{edit && <ClientForm initial={c} onClose={() => setEdit(false)} onSaved={() => setEdit(false)} />}</div>;
+  return <div className="content-pad"><button className="back-link" onClick={() => setLocation('/clients')} data-testid="button-back-clients">← Clientes</button><PageHeader eyebrow="Ficha do cliente" title={c.name} detail={`${c.city || 'Brasil'}${c.document ? ` · ${c.document}` : ''}`} action={<div className="header-actions"><Badge value={c.status} tone={c.status === 'active' ? 'success' : 'default'} /><button className="btn btn-outline-primary" onClick={() => setEdit(true)} data-testid="button-edit-client-detail"><Pencil size={15} /> Editar ficha</button></div>} /><div className="detail-grid"><section className="panel"><div className="panel-head"><div><div className="eyebrow">Dados de contato</div><h2>Informações essenciais</h2></div><UserRound size={18} className="muted-icon" /></div><dl className="detail-list"><div><dt>Documento</dt><dd>{c.document || 'Não informado'}</dd></div><div><dt>E-mail</dt><dd>{c.email || 'Não informado'}</dd></div><div><dt>Telefone / WhatsApp</dt><dd>{[c.phone, c.whatsapp].filter(Boolean).join(' · ') || 'Não informado'}</dd></div><div><dt>Tipo</dt><dd>{c.person_type === 'individual' ? 'Pessoa física' : 'Pessoa jurídica'}</dd></div>{c.person_type === 'individual' && <><div><dt>RG</dt><dd>{c.rg || '—'}</dd></div><div><dt>Nascimento</dt><dd>{formatDate(c.birth_date)}</dd></div><div><dt>Estado civil</dt><dd>{c.marital_status || '—'}</dd></div><div><dt>Profissão</dt><dd>{c.profession || '—'}</dd></div></>}<div><dt>Cadastrado em</dt><dd>{formatDate(c.created_at)}</dd></div></dl></section><section className="panel"><div className="panel-head"><div><div className="eyebrow">Endereço</div><h2>Localização</h2></div><UserRound size={18} className="muted-icon" /></div><dl className="detail-list"><div><dt>Logradouro</dt><dd>{[c.address, c.address_number].filter(Boolean).join(', ') || '—'}</dd></div><div><dt>Complemento</dt><dd>{c.complement || '—'}</dd></div><div><dt>Bairro</dt><dd>{c.district || '—'}</dd></div><div><dt>CEP</dt><dd>{c.zip_code || '—'}</dd></div><div><dt>Cidade / UF</dt><dd>{[c.city, c.state].filter(Boolean).join(' / ') || '—'}</dd></div></dl></section></div><div className="detail-grid"><section className="panel"><div className="panel-head"><div><div className="eyebrow">Vínculos</div><h2>Processos do cliente</h2></div><Link href="/processes" className="text-link" data-testid="link-client-processes">Ver processos <ArrowRight size={14} /></Link></div>{c.processes?.length ? <div className="compact-list">{c.processes.map((p) => <Link href={`/processes/${p.id}`} className="compact-row" key={p.id} data-testid={`client-process-${p.id}`}><div><strong>{p.case_number}</strong><span>{p.area} · {p.court || 'Foro não informado'}</span></div><Badge value={p.status} /><ArrowRight size={15} /></Link>)}</div> : <EmptyState title="Sem processos vinculados" detail="Os processos deste cliente aparecerão aqui." />}</section><section className="panel"><div className="panel-head"><div><div className="eyebrow">Observações do cadastro</div><h2>Notas gerais</h2></div><FileText size={18} className="muted-icon" /></div><p className="client-general-notes">{c.notes || 'Nenhuma informação complementar.'}</p></section></div><div className="detail-grid"><section className="panel"><div className="panel-head"><div><div className="eyebrow">Execução</div><h2>Tarefas</h2></div><Link href="/tasks" className="text-link" data-testid="link-client-tasks">Abrir tarefas <ArrowRight size={14} /></Link></div><RelatedRows items={c.tasks ?? []} type="task" /></section><section className="panel"><div className="panel-head"><div><div className="eyebrow">Calendário processual</div><h2>Prazos</h2></div><Link href="/deadlines" className="text-link" data-testid="link-client-deadlines">Abrir prazos <ArrowRight size={14} /></Link></div><RelatedRows items={c.deadlines ?? []} type="deadline" /></section></div><ClientRecords client={c} onChanged={() => query.refetch()} />{edit && <ClientForm initial={c} onClose={() => setEdit(false)} onSaved={() => setEdit(false)} />}</div>;
 }
 
 function RelatedRows({ items, type }: { items: (Task | Deadline)[]; type: 'task' | 'deadline' }) {
@@ -348,8 +390,7 @@ function PrivateRoutes() {
 }
 
 function Router() {
-  const [location] = useLocation();
-  return location === '/login' ? <Login /> : <AuthGate />;
+  return <AuthGate />;
 }
 
 function App() {

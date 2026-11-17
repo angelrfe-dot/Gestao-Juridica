@@ -17,42 +17,35 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
- * @summary Retorna a sessão autenticada
+ * @summary Retorna a identidade autenticada
  */
-export const GetCurrentUserResponse = zod.object({
-  "id": zod.number().int(),
-  "name": zod.string(),
-  "email": zod.string().email(),
-  "role": zod.string()
+export const GetCurrentAuthUserResponse = zod.object({
+  "user": zod.union([zod.object({
+  "id": zod.string(),
+  "email": zod.string().email().nullable(),
+  "firstName": zod.string().nullable(),
+  "lastName": zod.string().nullable(),
+  "profileImageUrl": zod.string().url().nullable()
+}),zod.null()])
 })
 
 
 /**
- * @summary Inicia uma sessão
+ * @summary Inicia o acesso pelo provedor de identidade
  */
-export const loginBodyPasswordMin = 8;
-
-
-
-export const LoginBody = zod.object({
-  "email": zod.string().email(),
-  "password": zod.string().min(loginBodyPasswordMin)
-})
-
-export const LoginResponse = zod.object({
-  "id": zod.number().int(),
-  "name": zod.string(),
-  "email": zod.string().email(),
-  "role": zod.string()
-})
+export const BeginBrowserLoginResponse = zod.void()
 
 
 /**
- * @summary Encerra a sessão
+ * @summary Conclui o retorno do provedor de identidade
  */
-export const LogoutResponse = zod.object({
-  "message": zod.string()
-})
+export const HandleBrowserLoginCallbackResponse = zod.void()
+
+
+/**
+ * @summary Encerra a sessão autenticada
+ */
+export const LogoutBrowserSessionResponse = zod.void()
 
 
 /**
@@ -206,6 +199,10 @@ export const GetClientParams = zod.object({
   "id": zod.coerce.number().int()
 })
 
+export const getClientResponseTwoFinancialItemAmountMin = 0;
+
+
+
 export const GetClientResponse = zod.object({
   "id": zod.number().int(),
   "person_type": zod.enum(['individual', 'company']),
@@ -230,6 +227,57 @@ export const GetClientResponse = zod.object({
   "complement": zod.string().nullish(),
   "district": zod.string().nullish(),
   "notes": zod.string().nullish(),
+  "representatives": zod.array(zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "name": zod.string(),
+  "document": zod.string().nullish(),
+  "role": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "created_at": zod.coerce.date()
+})).optional(),
+  "interactions": zod.array(zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "interaction_type": zod.enum(['service', 'meeting', 'conversation', 'phone', 'email', 'other']),
+  "title": zod.string(),
+  "occurred_at": zod.coerce.date(),
+  "summary": zod.string().nullish(),
+  "next_step": zod.string().nullish(),
+  "created_at": zod.coerce.date()
+})).optional(),
+  "financial": zod.array(zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "entry_type": zod.enum(['charge', 'payment', 'refund']),
+  "description": zod.string(),
+  "amount": zod.number().min(getClientResponseTwoFinancialItemAmountMin),
+  "status": zod.enum(['open', 'paid', 'cancelled']),
+  "due_date": zod.coerce.date().nullish(),
+  "paid_at": zod.coerce.date().nullish(),
+  "notes": zod.string().nullish(),
+  "created_at": zod.coerce.date()
+})).optional(),
+  "notes_history": zod.array(zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "content": zod.string(),
+  "created_at": zod.coerce.date()
+})).optional(),
+  "documents": zod.array(zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "document_type": zod.enum(['personal', 'contract', 'power_of_attorney', 'other']),
+  "title": zod.string(),
+  "original_name": zod.string(),
+  "content_type": zod.string(),
+  "size_bytes": zod.number().int(),
+  "download_url": zod.string(),
+  "notes": zod.string().nullish(),
+  "created_at": zod.coerce.date()
+})).optional(),
   "processes": zod.array(zod.object({
   "id": zod.number().int(),
   "case_number": zod.string(),
@@ -362,6 +410,407 @@ export const DeleteClientParams = zod.object({
 export const DeleteClientResponse = zod.object({
   "message": zod.string()
 })
+
+
+/**
+ * @summary Lista representantes legais do cliente
+ */
+export const ListClientRepresentativesParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const ListClientRepresentativesResponseItem = zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "name": zod.string(),
+  "document": zod.string().nullish(),
+  "role": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "created_at": zod.coerce.date()
+})
+export const ListClientRepresentativesResponse = zod.array(ListClientRepresentativesResponseItem)
+
+
+/**
+ * @summary Cadastra representante legal
+ */
+export const CreateClientRepresentativeParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const createClientRepresentativeBodyNameMin = 2;
+export const createClientRepresentativeBodyNameMax = 180;
+
+export const createClientRepresentativeBodyDocumentMax = 20;
+
+export const createClientRepresentativeBodyRoleMax = 100;
+
+export const createClientRepresentativeBodyPhoneMax = 40;
+
+export const createClientRepresentativeBodyNotesMax = 4000;
+
+
+
+export const CreateClientRepresentativeBody = zod.object({
+  "name": zod.string().min(createClientRepresentativeBodyNameMin).max(createClientRepresentativeBodyNameMax),
+  "document": zod.string().max(createClientRepresentativeBodyDocumentMax).nullish(),
+  "role": zod.string().max(createClientRepresentativeBodyRoleMax).nullish(),
+  "email": zod.string().email().nullish(),
+  "phone": zod.string().max(createClientRepresentativeBodyPhoneMax).nullish(),
+  "notes": zod.string().max(createClientRepresentativeBodyNotesMax).nullish()
+})
+
+export const CreateClientRepresentativeResponse = zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "name": zod.string(),
+  "document": zod.string().nullish(),
+  "role": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "notes": zod.string().nullish(),
+  "created_at": zod.coerce.date()
+})
+
+
+/**
+ * @summary Lista atendimentos, reuniões e conversas
+ */
+export const ListClientInteractionsParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const ListClientInteractionsResponseItem = zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "interaction_type": zod.enum(['service', 'meeting', 'conversation', 'phone', 'email', 'other']),
+  "title": zod.string(),
+  "occurred_at": zod.coerce.date(),
+  "summary": zod.string().nullish(),
+  "next_step": zod.string().nullish(),
+  "created_at": zod.coerce.date()
+})
+export const ListClientInteractionsResponse = zod.array(ListClientInteractionsResponseItem)
+
+
+/**
+ * @summary Registra atendimento ou conversa
+ */
+export const CreateClientInteractionParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const createClientInteractionBodyTitleMin = 2;
+export const createClientInteractionBodyTitleMax = 180;
+
+export const createClientInteractionBodySummaryMax = 4000;
+
+export const createClientInteractionBodyNextStepMax = 255;
+
+
+
+export const CreateClientInteractionBody = zod.object({
+  "interaction_type": zod.enum(['service', 'meeting', 'conversation', 'phone', 'email', 'other']),
+  "title": zod.string().min(createClientInteractionBodyTitleMin).max(createClientInteractionBodyTitleMax),
+  "occurred_at": zod.coerce.date(),
+  "summary": zod.string().max(createClientInteractionBodySummaryMax).nullish(),
+  "next_step": zod.string().max(createClientInteractionBodyNextStepMax).nullish()
+})
+
+export const CreateClientInteractionResponse = zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "interaction_type": zod.enum(['service', 'meeting', 'conversation', 'phone', 'email', 'other']),
+  "title": zod.string(),
+  "occurred_at": zod.coerce.date(),
+  "summary": zod.string().nullish(),
+  "next_step": zod.string().nullish(),
+  "created_at": zod.coerce.date()
+})
+
+
+/**
+ * @summary Lista lançamentos financeiros do cliente
+ */
+export const ListClientFinancialEntriesParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const listClientFinancialEntriesResponseAmountMin = 0;
+
+
+
+export const ListClientFinancialEntriesResponseItem = zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "entry_type": zod.enum(['charge', 'payment', 'refund']),
+  "description": zod.string(),
+  "amount": zod.number().min(listClientFinancialEntriesResponseAmountMin),
+  "status": zod.enum(['open', 'paid', 'cancelled']),
+  "due_date": zod.coerce.date().nullish(),
+  "paid_at": zod.coerce.date().nullish(),
+  "notes": zod.string().nullish(),
+  "created_at": zod.coerce.date()
+})
+export const ListClientFinancialEntriesResponse = zod.array(ListClientFinancialEntriesResponseItem)
+
+
+/**
+ * @summary Registra cobrança, pagamento ou estorno
+ */
+export const CreateClientFinancialEntryParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const createClientFinancialEntryBodyDescriptionMin = 2;
+export const createClientFinancialEntryBodyDescriptionMax = 180;
+
+export const createClientFinancialEntryBodyAmountExclusiveMin = 0;
+
+export const createClientFinancialEntryBodyNotesMax = 4000;
+
+
+
+export const CreateClientFinancialEntryBody = zod.object({
+  "entry_type": zod.enum(['charge', 'payment', 'refund']),
+  "description": zod.string().min(createClientFinancialEntryBodyDescriptionMin).max(createClientFinancialEntryBodyDescriptionMax),
+  "amount": zod.number().gt(createClientFinancialEntryBodyAmountExclusiveMin),
+  "status": zod.enum(['open', 'paid', 'cancelled']).optional(),
+  "due_date": zod.coerce.date().nullish(),
+  "paid_at": zod.coerce.date().nullish(),
+  "notes": zod.string().max(createClientFinancialEntryBodyNotesMax).nullish()
+})
+
+export const createClientFinancialEntryResponseAmountMin = 0;
+
+
+
+export const CreateClientFinancialEntryResponse = zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "entry_type": zod.enum(['charge', 'payment', 'refund']),
+  "description": zod.string(),
+  "amount": zod.number().min(createClientFinancialEntryResponseAmountMin),
+  "status": zod.enum(['open', 'paid', 'cancelled']),
+  "due_date": zod.coerce.date().nullish(),
+  "paid_at": zod.coerce.date().nullish(),
+  "notes": zod.string().nullish(),
+  "created_at": zod.coerce.date()
+})
+
+
+/**
+ * @summary Lista observações internas
+ */
+export const ListClientInternalNotesParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const ListClientInternalNotesResponseItem = zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "content": zod.string(),
+  "created_at": zod.coerce.date()
+})
+export const ListClientInternalNotesResponse = zod.array(ListClientInternalNotesResponseItem)
+
+
+/**
+ * @summary Adiciona observação interna
+ */
+export const CreateClientInternalNoteParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const createClientInternalNoteBodyContentMin = 2;
+export const createClientInternalNoteBodyContentMax = 4000;
+
+
+
+export const CreateClientInternalNoteBody = zod.object({
+  "content": zod.string().min(createClientInternalNoteBodyContentMin).max(createClientInternalNoteBodyContentMax)
+})
+
+export const CreateClientInternalNoteResponse = zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "content": zod.string(),
+  "created_at": zod.coerce.date()
+})
+
+
+/**
+ * @summary Lista documentos privados do cliente
+ */
+export const ListClientDocumentsParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const ListClientDocumentsResponseItem = zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "document_type": zod.enum(['personal', 'contract', 'power_of_attorney', 'other']),
+  "title": zod.string(),
+  "original_name": zod.string(),
+  "content_type": zod.string(),
+  "size_bytes": zod.number().int(),
+  "download_url": zod.string(),
+  "notes": zod.string().nullish(),
+  "created_at": zod.coerce.date()
+})
+export const ListClientDocumentsResponse = zod.array(ListClientDocumentsResponseItem)
+
+
+/**
+ * @summary Atualiza um registro da ficha
+ */
+export const UpdateClientRecordParams = zod.object({
+  "recordType": zod.enum(['representatives', 'interactions', 'financial', 'notes', 'documents']),
+  "id": zod.coerce.number().int()
+})
+
+export const updateClientRecordBodyNameMax = 180;
+
+export const updateClientRecordBodyDocumentMax = 20;
+
+export const updateClientRecordBodyRoleMax = 100;
+
+export const updateClientRecordBodyPhoneMax = 40;
+
+export const updateClientRecordBodyTitleMax = 180;
+
+export const updateClientRecordBodyNextStepMax = 255;
+
+export const updateClientRecordBodyDescriptionMax = 180;
+
+export const updateClientRecordBodyAmountExclusiveMin = 0;
+
+export const updateClientRecordBodyContentMax = 4000;
+
+
+
+export const UpdateClientRecordBody = zod.object({
+  "name": zod.string().max(updateClientRecordBodyNameMax).optional(),
+  "document": zod.string().max(updateClientRecordBodyDocumentMax).nullish(),
+  "role": zod.string().max(updateClientRecordBodyRoleMax).nullish(),
+  "email": zod.string().email().nullish(),
+  "phone": zod.string().max(updateClientRecordBodyPhoneMax).nullish(),
+  "interaction_type": zod.enum(['service', 'meeting', 'conversation', 'phone', 'email', 'other']).optional(),
+  "title": zod.string().max(updateClientRecordBodyTitleMax).optional(),
+  "occurred_at": zod.coerce.date().optional(),
+  "summary": zod.string().nullish(),
+  "next_step": zod.string().max(updateClientRecordBodyNextStepMax).nullish(),
+  "entry_type": zod.enum(['charge', 'payment', 'refund']).optional(),
+  "description": zod.string().max(updateClientRecordBodyDescriptionMax).optional(),
+  "amount": zod.number().gt(updateClientRecordBodyAmountExclusiveMin).optional(),
+  "status": zod.enum(['open', 'paid', 'cancelled']).optional(),
+  "due_date": zod.coerce.date().nullish(),
+  "paid_at": zod.coerce.date().nullish(),
+  "notes": zod.string().nullish(),
+  "content": zod.string().max(updateClientRecordBodyContentMax).optional(),
+  "document_type": zod.enum(['personal', 'contract', 'power_of_attorney', 'other']).optional()
+})
+
+export const UpdateClientRecordResponse = zod.object({
+  "id": zod.number().int().optional(),
+  "client_id": zod.number().int().optional(),
+  "name": zod.string().nullish(),
+  "title": zod.string().nullish(),
+  "description": zod.string().nullish(),
+  "content": zod.string().nullish(),
+  "amount": zod.number().nullish(),
+  "status": zod.string().nullish(),
+  "created_at": zod.coerce.date().optional()
+})
+
+
+/**
+ * @summary Remove um registro da ficha
+ */
+export const DeleteClientRecordParams = zod.object({
+  "recordType": zod.enum(['representatives', 'interactions', 'financial', 'notes', 'documents']),
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteClientRecordResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Solicita envio privado de documento de cliente
+ */
+export const requestUploadUrlBodyTitleMin = 2;
+export const requestUploadUrlBodyTitleMax = 180;
+
+export const requestUploadUrlBodyNameMax = 255;
+
+export const requestUploadUrlBodySizeMax = 26214400;
+
+
+export const requestUploadUrlBodyNotesMax = 4000;
+
+
+
+export const RequestUploadUrlBody = zod.object({
+  "client_id": zod.number().int(),
+  "title": zod.string().min(requestUploadUrlBodyTitleMin).max(requestUploadUrlBodyTitleMax),
+  "document_type": zod.enum(['personal', 'contract', 'power_of_attorney', 'other']),
+  "name": zod.string().min(1).max(requestUploadUrlBodyNameMax),
+  "size": zod.number().int().min(1).max(requestUploadUrlBodySizeMax),
+  "contentType": zod.string().min(1),
+  "notes": zod.string().max(requestUploadUrlBodyNotesMax).nullish()
+})
+
+export const RequestUploadUrlResponse = zod.object({
+  "uploadURL": zod.string().url(),
+  "objectPath": zod.string(),
+  "documentId": zod.number().int()
+})
+
+
+/**
+ * @summary Confirma e libera um documento enviado
+ */
+export const CompleteClientDocumentUploadParams = zod.object({
+  "id": zod.coerce.number().int(),
+  "documentId": zod.coerce.number().int()
+})
+
+export const CompleteClientDocumentUploadResponse = zod.object({
+  "id": zod.number().int(),
+  "client_id": zod.number().int(),
+  "document_type": zod.enum(['personal', 'contract', 'power_of_attorney', 'other']),
+  "title": zod.string(),
+  "original_name": zod.string(),
+  "content_type": zod.string(),
+  "size_bytes": zod.number().int(),
+  "download_url": zod.string(),
+  "notes": zod.string().nullish(),
+  "created_at": zod.coerce.date()
+})
+
+
+/**
+ * @summary Baixa documento privado após verificar a sessão
+ */
+export const GetStorageObjectParams = zod.object({
+  "objectPath": zod.coerce.string()
+})
+
+export const GetStorageObjectResponse = zod.unknown()
+
+
+/**
+ * @summary Baixa documento da ficha com sessão autenticada
+ */
+export const GetClientDocumentFileParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const GetClientDocumentFileResponse = zod.unknown()
 
 
 /**
