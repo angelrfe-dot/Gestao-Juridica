@@ -147,7 +147,13 @@ function Shell({ user, children }: { user: ShellUser; children: ReactNode }) {
 }
 
 function Login({ onLogin }: { onLogin: () => void }) {
-  return <div className="login-page"><div className="login-aside"><div className="brand login-brand"><div className="brand-seal"><ShieldCheck size={19} /></div><div><strong>Âncora</strong><small>gestão jurídica</small></div></div><div className="login-quote"><span>Uma boa prática começa<br />com o próximo passo claro.</span><small>Workspace operacional para equipes jurídicas brasileiras.</small></div><div className="login-aside-footer"><span>ÂNCORA / 2025</span><span>LGPD • PRIVADO</span></div></div><div className="login-form-wrap"><div className="login-form-card"><div className="eyebrow">Acesso do escritório</div><h1>Entre com segurança.</h1><p>Use a conta autorizada para este espaço.</p><button className="btn btn-primary btn-lg w-100 mt-2" onClick={onLogin} data-testid="button-submit-login">Continuar para entrar<ArrowRight size={17} /></button><div className="login-help"><span>Ambiente restrito</span><span className="secure-dot" />Sessão segura</div></div></div></div>;
+  const authError = new URLSearchParams(window.location.search).get('authError');
+  const errorMessage = authError === 'session'
+    ? 'A sessão de acesso expirou. Inicie novamente.'
+    : authError === 'provider'
+      ? 'O provedor de acesso recusou a solicitação. Confira a configuração de autenticação do projeto.'
+      : '';
+  return <div className="login-page"><div className="login-aside"><div className="brand login-brand"><div className="brand-seal"><ShieldCheck size={19} /></div><div><strong>Âncora</strong><small>gestão jurídica</small></div></div><div className="login-quote"><span>Uma boa prática começa<br />com o próximo passo claro.</span><small>Workspace operacional para equipes jurídicas brasileiras.</small></div><div className="login-aside-footer"><span>ÂNCORA / 2025</span><span>LGPD • PRIVADO</span></div></div><div className="login-form-wrap"><div className="login-form-card"><div className="eyebrow">Acesso do escritório</div><h1>Entre com segurança.</h1><p>Use a conta autorizada para este espaço.</p>{errorMessage && <div className="form-error" role="alert" data-testid="status-login-error">{errorMessage}</div>}<button className="btn btn-primary btn-lg w-100 mt-2" onClick={onLogin} data-testid="button-submit-login">Continuar para entrar<ArrowRight size={17} /></button><div className="login-help"><span>Ambiente restrito</span><span className="secure-dot" />Sessão segura</div></div></div></div>;
 }
 
 function AuthGate() {

@@ -91,7 +91,14 @@ router.get("/callback", async (req, res) => {
   const verifier = req.cookies?.code_verifier as string | undefined;
   const nonce = req.cookies?.nonce as string | undefined;
   const expectedState = req.cookies?.state as string | undefined;
-  if (!verifier || !expectedState) return res.redirect("/api/login");
+  if (typeof req.query.error === "string") {
+    req.log.warn({ errorCode: req.query.error.slice(0, 64) }, "Identity provider rejected the sign-in");
+    return res.redirect("/login?authError=provider");
+  }
+  if (!verifier || !expectedState) {
+    req.log.warn({}, "Sign-in callback did not include the expected session cookies");
+    return res.redirect("/login?authError=session");
+  }
 
   const currentUrl = new URL(`${callbackUrl}?${new URL(req.url, `http://${req.headers.host}`).searchParams}`);
   let tokens: oidc.TokenEndpointResponse & oidc.TokenEndpointResponseHelpers;
@@ -102,12 +109,16 @@ router.get("/callback", async (req, res) => {
       expectedState,
       idTokenExpected: true,
     });
-  } catch {
-    return res.redirect("/api/login");
+  } catch (error) {
+    req.log.warn({ errorName: error instanceof Error ? error.name : "Error" }, "Sign-in callback validation failed");
+    return res.redirect("/login?authError=provider");
   }
 
   const claims = tokens.claims();
-  if (!claims) return res.redirect("/api/login");
+  if (!claims?.sub) {
+    req.log.warn({}, "Sign-in response did not include a user identity");
+    return res.redirect("/login?authError=provider");
+  }
   const user = await upsertUser(claims as unknown as Record<string, unknown>);
   const now = Math.floor(Date.now() / 1000);
   const session: SessionData = {
